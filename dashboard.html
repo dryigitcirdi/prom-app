@@ -520,6 +520,23 @@ tbody tr:hover td{background:#fafaf9}
 .score-mid{background:var(--warn-light)!important;color:var(--warn)!important}
 .score-bad{background:var(--danger-light)!important;color:var(--danger)!important}
 
+/* Dönem çipleri */
+.fu-chip{font-weight:560;font-size:13px;transition:all .3s var(--ds-ease)}
+.fu-chip:hover{border-color:rgba(11,11,12,.2);color:var(--text)}
+.fu-chip.active{background:var(--text);border-color:var(--text);color:#fff}
+
+/* Kalça formu blokları */
+.morph-block{background:#fafaf9!important;border:1px solid var(--ds-hair2)!important;border-radius:16px!important}
+.morph-block.intraop{background:#f6f8ff!important}
+.morph-title{letter-spacing:-.01em}
+.ds-applink{display:flex;align-items:center;gap:16px;padding:18px 22px;margin-bottom:24px;text-decoration:none;color:inherit;
+  transition:transform .35s var(--ds-ease),box-shadow .35s var(--ds-ease)}
+.ds-applink:hover{transform:translateY(-2px);box-shadow:var(--ds-sh2)}
+.ds-applink img{width:48px;height:48px;border-radius:12px;box-shadow:0 6px 16px -6px rgba(11,11,12,.5)}
+.ds-applink b{display:block;font-size:15.5px;font-weight:620;letter-spacing:-.02em}
+.ds-applink span{font-size:13px;color:var(--muted)}
+.ds-applink .go{margin-left:auto;font-family:var(--ds-mono);font-size:12px;color:var(--primary);white-space:nowrap}
+
 /* Boş durum, uyarı */
 .empty-state{padding:56px 24px;color:var(--muted)}
 .empty-icon{opacity:.5;filter:grayscale(1)}
@@ -982,6 +999,11 @@ tbody tr:hover td{background:#fafaf9}
 
   <!-- Kalça artroskopisi modülü -->
   <div id="hipView" style="display:none;">
+    <a class="card ds-applink" href="hekim-kalca.html" target="_blank" rel="noopener">
+      <img src="img/app/kalca-180.png" alt="">
+      <div><b>Kalça hekim uygulaması</b><span>Telefonda vaka açma, labrum haritası ve QR / WhatsApp ile takip anketi — ana ekrana eklenebilir</span></div>
+      <span class="go">Aç ↗</span>
+    </a>
     <div class="tumor-layout" style="margin-bottom:24px;">
       <div class="card body-map-card">
         <div class="section-title">Labrum Haritası</div>
@@ -1364,7 +1386,9 @@ const HERO = {
 function setHero(name) {
   const h = HERO[name]; if (!h) return;
   const t = document.getElementById('heroTitle');
-  document.getElementById('heroEyebrow').textContent = h[0];
+  const eb = document.getElementById('heroEyebrow');
+  eb.textContent = h[0];
+  eb.lang = /registry/i.test(h[0]) ? 'en' : 'tr';   // "HIP", Türkçe büyük harfte "HİP" olmasın
   t.innerHTML = h[1];
   document.getElementById('heroSub').textContent = h[2];
   t.classList.remove('ds-in'); void t.offsetWidth; t.classList.add('ds-in');
