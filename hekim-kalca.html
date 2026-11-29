@@ -181,7 +181,7 @@ textarea.inp{height:auto;min-height:96px;padding:14px 16px;resize:vertical;line-
 .gauge{margin-bottom:6px}
 .g-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:4px}
 .g-val{display:flex;align-items:baseline;gap:2px}
-.g-val input{width:3.6ch;border:0;background:transparent;font-size:40px;font-weight:650;letter-spacing:-.04em;line-height:1;
+.g-val input{width:1.6ch;min-width:1.6ch;border:0;background:transparent;font-size:40px;font-weight:650;letter-spacing:-.04em;line-height:1;
   font-variant-numeric:tabular-nums;caret-color:var(--blue);padding:0}
 .g-val input:focus{outline:none}
 .g-val input::placeholder{color:var(--mute2)}
@@ -295,6 +295,7 @@ textarea.inp{height:auto;min-height:96px;padding:14px 16px;resize:vertical;line-
 .qr .sk{position:absolute;inset:18px;height:auto;margin:0;border-radius:14px}
 .linkrow{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:14px;padding:0 6px 0 14px;height:50px;font-family:var(--mono);font-size:13.5px;margin-bottom:12px}
 .linkrow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linkrow .btn{font-family:'Geist',-apple-system,sans-serif}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .acts .wide{grid-column:1/-1}
 .wa{width:20px;height:20px;border-radius:6px;background:#25d366;display:grid;place-items:center}
@@ -333,7 +334,7 @@ textarea.inp{height:auto;min-height:96px;padding:14px 16px;resize:vertical;line-
     <circle cx="60" cy="16" r="5" fill="#1f5cff"/>
     <defs><linearGradient id="lm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b87"/><stop offset="1" stop-color="#ff2d55"/></linearGradient></defs>
   </svg>
-  <div class="eyebrow" style="position:relative;justify-content:center;margin-bottom:12px">Hip Arthroscopy Registry</div>
+  <div class="eyebrow" lang="en" style="position:relative;justify-content:center;margin-bottom:12px">Hip Arthroscopy Registry</div>
   <h1>Kalça <span class="silver">artroskopisi</span></h1>
   <p>Hekim girişi · erişim kodunuzu girin</p>
   <input class="pin" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Erişim kodu">
@@ -711,7 +712,7 @@ function renderList() {
   const buAy = CASES.filter(p => (p.surgery || '').startsWith(ay)).length;
   el('main').innerHTML = `
     <section class="hero enter">
-      <div class="eyebrow">Hip Arthroscopy Registry</div>
+      <div class="eyebrow" lang="en">Hip Arthroscopy Registry</div>
       <h1 class="h1">Kalça<br><span class="silver">artroskopisi</span></h1>
       <p class="lede">Ameliyat kaydı, labrum haritası ve takip anketleri tek yerde.</p>
     </section>
@@ -927,8 +928,10 @@ function gaugeHTML(key, label) {
 }
 function bindGauge(key) {
   const g = GAUGES[key], box = el('g_' + key), inp = el('gv_' + key), rng = el('gr_' + key);
+  const fit = () => { inp.style.width = Math.max(1.4, inp.value.length * .62 + .3) + 'em'; };
   const paint = () => {
     const v = cur[key], c = g.cls(v), tag = el('gt_' + key);
+    fit();
     box.classList.toggle('unset', v === null);
     tag.className = 'tag ' + (c ? c.c : 'mute');
     tag.textContent = c ? c.t : 'Ölçülmedi';
@@ -1092,7 +1095,8 @@ function nodeHTML(p, f) {
   const st = fuState(p, f), r = p.fu[f.k];
   const sc = r ? [['VAS', r.vas], ['iHOT', r.ihot], ['mHHS', r.mhhs]].filter(x => x[1] !== null)
     .map(x => `<span class="sc">${x[0]}<b>${x[1]}</b></span>`).join('') : '';
-  const canSend = !r && st.s !== 'nodate';
+  // Zamanı gelmemiş dönem erken doldurulursa veri bozulur; ameliyattan sonra pre-op da alınmaz
+  const canSend = !r && !['nodate', 'upcoming', 'missed'].includes(st.s);
   const cls = ['soon', 'open'].includes(st.s) ? 'live' : st.s === 'late' ? 'alert' : '';
   return `<div class="node">
     <span class="dot ${st.s}">${st.s === 'done' ? IC.check : ''}</span>
@@ -1106,20 +1110,20 @@ function chartHTML(p) {
   if (pts.length < 2) return '';
   const W = 320, H = 150, L = 28, R = 12, T = 14, B = 26;
   const X = i => L + i * (W - L - R) / 3, Y = v => T + (100 - v) * (H - T - B) / 100;
-  const line = (key, color) => {
+  const line = (key, color, below) => {
     const q = pts.filter(x => x.r[key] !== null);
     if (q.length < 2) return '';
     const d = q.map((x, k) => (k ? 'L' : 'M') + X(x.i).toFixed(1) + ',' + Y(x.r[key]).toFixed(1)).join(' ');
     return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
       q.map(x => `<circle cx="${X(x.i).toFixed(1)}" cy="${Y(x.r[key]).toFixed(1)}" r="4" fill="#fff" stroke="${color}" stroke-width="2.2"/>
-        <text x="${X(x.i).toFixed(1)}" y="${(Y(x.r[key]) - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-family="Geist" font-weight="600" fill="${color}">${x.r[key]}</text>`).join('');
+        <text x="${X(x.i).toFixed(1)}" y="${(Y(x.r[key]) + (below ? 17 : -9)).toFixed(1)}" text-anchor="middle" font-size="10.5" font-family="Geist" font-weight="600" fill="${color}">${x.r[key]}</text>`).join('');
   };
   const grid = [0, 50, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(11,11,12,.07)"/>
     <text x="${L - 8}" y="${Y(v) + 3.5}" text-anchor="end" font-size="9.5" font-family="Geist Mono" fill="#9ea1a8">${v}</text>`).join('');
   const xl = FU.map((f, i) => `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-family="Geist" font-weight="550" fill="#86868f">${f.ad.replace('Ameliyat öncesi', 'Pre-op')}</text>`).join('');
   return `<section class="card sumcard chart span2 enter" style="animation-delay:180ms">
     <div class="ttl">Skor eğrisi <small>0–100 · yüksek = iyi</small></div>
-    <svg viewBox="0 0 ${W} ${H}">${grid}${xl}${line('mhhs', '#16161a')}${line('ihot', '#1f5cff')}</svg>
+    <svg viewBox="0 0 ${W} ${H}">${grid}${xl}${line('mhhs', '#16161a')}${line('ihot', '#1f5cff', true)}</svg>
     <div class="legend"><span><i style="background:#1f5cff"></i>iHOT-12</span><span><i style="background:#16161a"></i>mHHS</span></div>
   </section>`;
 }

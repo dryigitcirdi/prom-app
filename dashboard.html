@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PROM Dashboard – Dr. Paneli</title>
+  <title>PROM Takip Sistemi</title>
+  <meta name="theme-color" content="#f5f5f3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -407,15 +411,173 @@
   .qr-printing,.qr-printing *{visibility:visible!important}
   .qr-printing{position:absolute;left:50%;top:40px;transform:translateX(-50%);border:none;width:320px}
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TASARIM KATMANI — beyaz / kömür / siyah · elektrik mavisi, buz mavisi, gümüş
+   Yalnız görünüm; JS'in kullandığı sınıf ve kimliklere dokunmaz.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root{
+  --primary:#1f5cff; --primary-light:#e9f0ff;
+  --success:#0f8a4f; --success-light:#e3f5ec;
+  --warn:#a35d00; --warn-light:#fff1d9;
+  --danger:#c80f3c; --danger-light:#ffe7ec;
+  --text:#0b0b0c; --muted:#86868f; --border:rgba(11,11,12,.08);
+  --bg:#f5f5f3; --card:#ffffff;
+  --ds-ink2:#2b2b30; --ds-mute2:#b9b9c0; --ds-hair2:rgba(11,11,12,.05); --ds-bg2:#ececea;
+  --ds-sh1:0 1px 2px rgba(11,11,12,.04),0 10px 28px -14px rgba(11,11,12,.14);
+  --ds-sh2:0 2px 8px rgba(11,11,12,.05),0 28px 64px -26px rgba(11,11,12,.26);
+  --ds-ease:cubic-bezier(.2,.8,.2,1);
+  --ds-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+html{background:var(--bg)}
+body{font-family:'Geist',-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;
+  background:var(--bg);color:var(--text);font-size:14.5px;line-height:1.45;-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+body::before{content:'';position:fixed;top:-25vh;right:-20vw;width:70vw;height:70vw;max-width:900px;max-height:900px;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 60% 40%,rgba(91,140,255,.14),transparent 62%),radial-gradient(circle at 30% 70%,rgba(190,194,202,.26),transparent 60%);filter:blur(30px)}
+.main{position:relative;z-index:1;max-width:1240px;padding:0 28px 80px}
+input,select,textarea,button{font-family:inherit}
+::selection{background:rgba(31,92,255,.16)}
+
+/* Üst çubuk — cam */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(245,245,243,.72);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--border);padding:10px 28px;min-height:62px}
+.ds-brand{display:flex;align-items:center;gap:12px}
+.topbar-title{font-size:16px;font-weight:650;letter-spacing:-.025em}
+.topbar-sub{font-family:var(--ds-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.ds-silver{background:linear-gradient(180deg,#8f939b 0%,#c9ccd2 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ds-ib{width:38px;height:38px;padding:0!important;display:inline-grid!important;place-items:center}
+.ds-ib svg{width:18px;height:18px}
+#diagFilter{height:38px;border-radius:11px!important;padding:0 32px 0 12px!important;font-size:13.5px!important;font-weight:550}
+.badge{font-family:var(--ds-mono);font-size:11.5px;font-weight:500;padding:6px 11px;letter-spacing:.01em}
+.badge-blue{background:var(--card);color:var(--ds-ink2);border:1px solid var(--border)}
+
+/* Kahraman başlık */
+.ds-hero{padding:44px 2px 26px}
+.ds-eyebrow{font-family:var(--ds-mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:9px}
+.ds-eyebrow::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 4px rgba(31,92,255,.14)}
+.ds-h1{font-size:clamp(38px,6vw,68px);font-weight:700;letter-spacing:-.055em;line-height:.98;margin-top:16px}
+.ds-lede{color:var(--muted);font-size:16px;margin-top:14px;max-width:56ch}
+.ds-in{animation:dsRise .6s var(--ds-ease) both}
+@keyframes dsRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* Branş sekmeleri — segment */
+.branch-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--ds-bg2);border:0;border-radius:16px;margin:0 0 28px}
+.branch-tab{padding:10px 18px;border:0!important;border-radius:12px;font-size:14px;font-weight:560;color:var(--muted);background:transparent;margin:0;
+  transition:color .25s,background .35s var(--ds-ease),box-shadow .35s;letter-spacing:-.01em}
+.branch-tab:hover{color:var(--text)}
+.branch-tab.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(11,11,12,.08),0 6px 16px -6px rgba(11,11,12,.18)}
+.region-tabs,.t-subtabs{display:inline-flex;gap:4px;padding:4px;background:rgba(11,11,12,.05);border-radius:14px;margin-bottom:22px}
+.region-tab,.t-subtab{padding:8px 18px;border:0!important;border-radius:10px;background:transparent;color:var(--muted);font-size:13.5px;font-weight:560;transition:all .3s var(--ds-ease)}
+.region-tab:hover,.t-subtab:hover{color:var(--text);border-color:transparent}
+.region-tab.active,.t-subtab.active{background:var(--text);color:#fff}
+
+/* Kartlar */
+.card,.stat-card,.tp-card,.qr-card,.lock-card{background:var(--card);border:1px solid var(--ds-hair2);border-radius:22px;box-shadow:var(--ds-sh1)}
+.card{transition:box-shadow .35s var(--ds-ease)}
+.link-card,.table-card{padding:24px}
+.section-title{font-size:18px;font-weight:650;letter-spacing:-.03em;margin-bottom:18px;color:var(--text)}
+.stats-grid,.stats-grid-2{gap:12px}
+.stat-card{padding:18px 20px 16px;transition:transform .35s var(--ds-ease),box-shadow .35s var(--ds-ease)}
+@media (hover:hover){.stat-card:hover,.tp-card:hover{transform:translateY(-2px);box-shadow:var(--ds-sh2)}}
+.stat-label{font-family:var(--ds-mono);font-size:10.5px;font-weight:500;letter-spacing:.1em;color:var(--muted);margin-bottom:10px}
+.stat-value{font-size:34px;font-weight:650;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:6px}
+.tp-card{padding:18px;transition:transform .35s var(--ds-ease),box-shadow .35s var(--ds-ease)}
+.tp-name{font-weight:620;letter-spacing:-.02em}
+
+/* Form öğeleri */
+label{font-family:var(--ds-mono);font-size:10.5px;font-weight:500;letter-spacing:.1em;color:var(--muted)}
+input,select,textarea{border:1px solid var(--border);border-radius:12px;padding:11px 14px;font-size:14.5px;background:#fff;color:var(--text);
+  transition:border-color .2s,box-shadow .2s}
+select{-webkit-appearance:none;appearance:none;padding-right:34px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2386868f' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center}
+input:focus,select:focus,textarea:focus{outline:none;border-color:rgba(31,92,255,.5);box-shadow:0 0 0 4px rgba(31,92,255,.12)}
+input[type=range]{border:0;padding:0;box-shadow:none}
+input[type=checkbox],input[type=radio]{accent-color:var(--primary)}
+
+/* Düğmeler */
+.btn{border-radius:12px;padding:11px 20px;font-weight:600;font-size:14px;letter-spacing:-.01em;transition:transform .2s var(--ds-ease),box-shadow .25s,background .2s,color .2s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(180deg,#26262b,#0b0b0c);color:#fff;box-shadow:0 10px 24px -12px rgba(11,11,12,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn-primary:hover{background:linear-gradient(180deg,#323238,#141416)}
+.btn-ghost{background:#fff;border:1px solid var(--border);color:var(--ds-ink2)}
+.btn-ghost:hover{background:#fafaf9;border-color:rgba(11,11,12,.14)}
+.btn-sm{padding:7px 13px;font-size:12.5px;border-radius:10px}
+.link-box{background:var(--bg);border:1px solid var(--ds-hair2);border-radius:14px}
+.link-text{font-family:var(--ds-mono);font-size:12.5px;color:var(--primary)}
+
+/* Tablolar */
+.table-card{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0}
+th{font-family:var(--ds-mono);font-size:10px;font-weight:500;letter-spacing:.1em;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--border);background:transparent}
+td{font-size:13.5px;padding:12px;border-bottom:1px solid var(--ds-hair2);font-variant-numeric:tabular-nums}
+tbody tr{transition:background .2s}
+tbody tr:hover td{background:#fafaf9}
+
+/* Rozetler */
+.score-pill,.fu-badge{border-radius:99px;font-weight:600;font-size:11.5px;padding:4px 10px;letter-spacing:-.005em;font-variant-numeric:tabular-nums}
+.score-good{background:var(--success-light)!important;color:var(--success)!important}
+.score-mid{background:var(--warn-light)!important;color:var(--warn)!important}
+.score-bad{background:var(--danger-light)!important;color:var(--danger)!important}
+
+/* Boş durum, uyarı */
+.empty-state{padding:56px 24px;color:var(--muted)}
+.empty-icon{opacity:.5;filter:grayscale(1)}
+.config-banner{border-radius:18px}
+
+/* Segmentli küçük denetimler (kalça modu vb.) */
+.hip-modes{background:rgba(11,11,12,.05);border:0;border-radius:12px}
+.hip-mode{border-radius:9px;font-weight:560}
+.hip-mode.on{box-shadow:0 1px 2px rgba(11,11,12,.08),0 4px 12px -4px rgba(11,11,12,.16)}
+.study-tab{border:1px solid var(--border);border-radius:16px;background:#fff;transition:all .3s var(--ds-ease)}
+.study-tab.active{border-color:var(--text);background:#fff;box-shadow:0 0 0 1px var(--text)}
+
+/* Kilit */
+#lockScreen{background:var(--bg);overflow:hidden}
+.lk-orb{position:absolute;width:620px;height:620px;border-radius:50%;top:-220px;right:-220px;filter:blur(48px);pointer-events:none;
+  background:radial-gradient(circle at 35% 35%,rgba(91,140,255,.42),transparent 58%),radial-gradient(circle at 65% 70%,rgba(185,189,198,.55),transparent 60%);
+  animation:lkFloat 16s ease-in-out infinite}
+.lk-orb.b{top:auto;right:auto;bottom:-280px;left:-260px;animation-duration:22s;animation-direction:reverse;opacity:.7}
+@keyframes lkFloat{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,24px) scale(1.06)}}
+.lock-card{position:relative;max-width:380px;padding:40px 32px 32px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.8);box-shadow:var(--ds-sh2)}
+.lock-card .lock-mark{width:72px;height:72px;margin:0 auto 22px;display:block}
+.lk-arc{stroke-dashoffset:190;animation:lkDraw 1.2s var(--ds-ease) .2s forwards}
+@keyframes lkDraw{to{stroke-dashoffset:0}}
+.lock-card .ds-eyebrow{justify-content:center;margin-bottom:12px}
+.lock-card h1{font-size:30px;font-weight:700;letter-spacing:-.045em;line-height:1.05;color:var(--text)}
+.lock-card p{font-size:14px;color:var(--muted);margin:10px 0 24px}
+#pinInput{height:58px;border-radius:16px;font:500 26px/1 var(--ds-mono);letter-spacing:.5em;padding-left:.5em;border:1px solid var(--border);background:#fff}
+#pinInput:focus{border-color:rgba(31,92,255,.5);box-shadow:0 0 0 5px rgba(31,92,255,.12)}
+.lock-card .btn-primary{height:52px;border-radius:15px;font-size:15px}
+.lock-err{color:var(--danger)}
+
+@media (max-width:760px){
+  .main{padding:0 16px 64px}
+  .topbar{padding:10px 16px;flex-wrap:wrap;gap:10px}
+  .ds-hero{padding:30px 2px 20px}
+  .branch-tabs{display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;max-width:100%}
+  .branch-tab{white-space:nowrap;flex:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
 </style>
 </head>
 <body>
 
 <!-- ── Kilit ekranı — hasta verisi PIN girilmeden yüklenmez ── -->
 <div id="lockScreen">
+  <div class="lk-orb"></div><div class="lk-orb b"></div>
   <div class="lock-card">
-    <div class="lock-mark">🔒</div>
-    <h1>PROM Takip Sistemi</h1>
+    <svg class="lock-mark" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="44" fill="none" stroke="#e7e8eb" stroke-width="12"/>
+      <circle cx="60" cy="60" r="44" fill="none" stroke="#1f5cff" stroke-width="12" stroke-linecap="round"
+        stroke-dasharray="190 300" transform="rotate(-90 60 60)" class="lk-arc"/>
+      <circle cx="60" cy="60" r="20" fill="#0b0b0c"/>
+    </svg>
+    <div class="ds-eyebrow" lang="en">Patient-Reported Outcomes</div>
+    <h1>PROM <span class="ds-silver">takip sistemi</span></h1>
     <p>Devam etmek için erişim kodunu girin.</p>
     <input id="pinInput" type="password" inputmode="numeric" autocomplete="off"
            maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter')submitPin()">
@@ -425,9 +587,16 @@
 </div>
 
 <div class="topbar">
-  <div>
-    <div class="topbar-title">🦴 PROM Takip Sistemi</div>
-    <div class="topbar-sub">Omuz Hastalıkları – Hasta Bildirimi Sonuçları</div>
+  <div class="ds-brand">
+    <svg viewBox="0 0 120 120" width="26" height="26" aria-hidden="true">
+      <circle cx="60" cy="60" r="44" fill="none" stroke="#e2e3e7" stroke-width="16"/>
+      <circle cx="60" cy="60" r="44" fill="none" stroke="#1f5cff" stroke-width="16" stroke-linecap="round" stroke-dasharray="190 300" transform="rotate(-90 60 60)"/>
+      <circle cx="60" cy="60" r="18" fill="#0b0b0c"/>
+    </svg>
+    <div>
+      <div class="topbar-title">PROM <span class="ds-silver">Takip</span></div>
+      <div class="topbar-sub">Hasta bildirimli sonuçlar</div>
+    </div>
   </div>
   <div style="display:flex;gap:8px;align-items:center;">
     <select id="diagFilter" onchange="refreshAll()" style="padding:6px 10px;font-size:13px;">
@@ -438,19 +607,25 @@
       <option value="ACL Yırtığı">ACL Yırtığı</option>
     </select>
     <span class="badge badge-blue" id="totalBadge">0 kayıt</span>
-    <button class="btn btn-ghost btn-sm" onclick="loadData()">↺ Yenile</button>
-    <button class="btn btn-ghost btn-sm" onclick="lockDash()" title="Paneli kilitle">🔒</button>
+    <button class="btn btn-ghost btn-sm ds-ib" onclick="loadData()" title="Yenile" aria-label="Yenile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <button class="btn btn-ghost btn-sm ds-ib" onclick="lockDash()" title="Paneli kilitle" aria-label="Paneli kilitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
   </div>
 </div>
 
-<div class="branch-tabs">
-  <button class="branch-tab active" onclick="setBranch('Sports Medicine', this)">🏃 Sports Medicine</button>
-  <button class="branch-tab" onclick="setBranch('Tümör', this)">🧬 Tümör</button>
-  <button class="branch-tab" onclick="setBranch('Kalça Artroskopisi', this)">🦵 Kalça Artroskopisi</button>
-  <button class="branch-tab" onclick="setBranch('PROM Çalışmaları', this)">📋 PROM Çalışmaları</button>
-</div>
-
 <div class="main">
+
+  <section class="ds-hero">
+    <div class="ds-eyebrow" id="heroEyebrow">Klinik sonuç paneli</div>
+    <h1 class="ds-h1" id="heroTitle">Sports <span class="ds-silver">Medicine</span></h1>
+    <p class="ds-lede" id="heroSub">Omuz ve diz cerrahisinde ameliyat öncesi değerlendirme ve takip skorları.</p>
+  </section>
+
+  <div class="branch-tabs">
+    <button class="branch-tab active" onclick="setBranch('Sports Medicine', this)">Sports Medicine</button>
+    <button class="branch-tab" onclick="setBranch('Tümör', this)">Tümör</button>
+    <button class="branch-tab" onclick="setBranch('Kalça Artroskopisi', this)">Kalça Artroskopisi</button>
+    <button class="branch-tab" onclick="setBranch('PROM Çalışmaları', this)">PROM Çalışmaları</button>
+  </div>
 
   <!-- Config uyarısı -->
   <div class="config-banner" id="configBanner" style="display:none;">
@@ -464,8 +639,8 @@
 
   <div id="sportsView">
   <div class="region-tabs">
-    <button class="region-tab active" data-b="omuz" onclick="setBolge('omuz', this)">🦾 Omuz</button>
-    <button class="region-tab" data-b="diz" onclick="setBolge('diz', this)">🦵 Diz</button>
+    <button class="region-tab active" data-b="omuz" onclick="setBolge('omuz', this)">Omuz</button>
+    <button class="region-tab" data-b="diz" onclick="setBolge('diz', this)">Diz</button>
   </div>
   <div id="omuzBlock">
   <!-- Özet kartlar — satır 1 -->
@@ -521,7 +696,7 @@
 
   <!-- Hasta bazında takip matrisi -->
   <div class="card table-card" style="margin-bottom:24px;">
-    <div class="section-title">🧭 Hasta Bazında Takip</div>
+    <div class="section-title">Hasta Bazında Takip</div>
     <div class="spark-legend">
       <span><span class="sl-dot" style="background:#16a34a"></span>Constant</span>
       <span><span class="sl-dot" style="background:#dc2626"></span>DASH</span>
@@ -549,7 +724,7 @@
 
   <!-- Link üretici -->
   <div class="card link-card" style="margin-bottom:24px;">
-    <div class="section-title">🔗 Hasta Anketi Linki Oluştur</div>
+    <div class="section-title">Hasta Anketi Linki Oluştur</div>
     <div class="form-row">
       <div class="form-group">
         <label>Hasta Adı Soyadı</label>
@@ -603,7 +778,7 @@
 
   <!-- Kayıt tablosu -->
   <div class="card table-card">
-    <div class="section-title">📋 Hasta Kayıtları</div>
+    <div class="section-title">Hasta Kayıtları</div>
     <div class="fu-chips">
       <button class="fu-chip active" onclick="setFU('Tümü', this)">Tümü</button>
       <button class="fu-chip" onclick="setFU('Pre-op', this)">Pre-op</button>
@@ -653,7 +828,7 @@
   <!-- ════════ OMUZ — AMELİYAT ÖNCESİ DEĞERLENDİRME ════════ -->
   <div id="rcBlock">
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">🩺 Ameliyat Öncesi Değerlendirme</div>
+      <div class="section-title">Ameliyat Öncesi Değerlendirme</div>
       <div style="font-size:13px;color:var(--muted);line-height:1.65;">
         Hekim uygulamasından açılan vakalar. Hastanın doldurduğu ASES / WORC ile
         hekimin girdiği MR ve ameliyat bilgileri aynı satırda. Yukarıdaki takip
@@ -664,12 +839,12 @@
     <div class="stats-grid" id="rcStats"></div>
 
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">🔬 MR ve Ameliyat Dağılımı</div>
+      <div class="section-title">MR ve Ameliyat Dağılımı</div>
       <div id="rcDist"></div>
     </div>
 
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">💉 Risk Kesitleri</div>
+      <div class="section-title">Risk Kesitleri</div>
       <div id="rcRisk"></div>
       <div style="font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6;">
         İki ve üzeri enjeksiyon ya da son 6 ay içindeki enjeksiyon retear riskini belirgin
@@ -678,7 +853,7 @@
     </div>
 
     <div class="card table-card" style="margin-bottom:20px;">
-      <div class="section-title">📋 Hastalar</div>
+      <div class="section-title">Hastalar</div>
       <div class="filter-bar">
         <input type="text" id="rcFilterName" placeholder="Hasta ara..." oninput="renderRcTable()" style="width:180px;">
         <span class="count-badge" id="rcCount">—</span>
@@ -687,7 +862,7 @@
     </div>
 
     <div class="card" id="rcDetailCard" style="display:none;">
-      <div class="section-title">🔎 Hasta Ayrıntısı</div>
+      <div class="section-title">Hasta Ayrıntısı</div>
       <div id="rcDetail"></div>
     </div>
   </div><!-- /rcBlock -->
@@ -696,7 +871,7 @@
   <div id="aclBlock" style="display:none;">
 
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">🦵 ACL — Yatış Öncesi Değerlendirme</div>
+      <div class="section-title">ACL — Yatış Öncesi Değerlendirme</div>
       <div style="font-size:13px;color:var(--muted);line-height:1.65;">
         Hasta ameliyat için yattığında doldurulur: yaralanmadan bu yana geçen süre, yaralanma
         mekanizması, spor maruziyeti ve KOOS / Marx / Tegner başlangıç skorları.
@@ -708,7 +883,7 @@
     <div class="stats-grid" id="aclStats"></div>
 
     <div class="card link-card" style="margin-bottom:20px;">
-      <div class="section-title">🔗 Pre-op Anket Linki Oluştur</div>
+      <div class="section-title">Pre-op Anket Linki Oluştur</div>
       <div class="form-row">
         <div class="form-group"><label>Ad Soyad <span style="font-weight:400;color:var(--muted);">(boş bırakılabilir)</span></label>
           <input type="text" id="laName" placeholder="Hasta adı"></div>
@@ -731,7 +906,7 @@
     </div>
 
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">📱 Servis / Poliklinik QR Kodu</div>
+      <div class="section-title">Servis / Poliklinik QR Kodu</div>
       <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;">
         Yatış katında ya da poliklinikte asılı dursun. Hasta kendi telefonuyla okutup doldurur;
         link göndermeye gerek kalmaz. Her hekime/odaya kendi kartını verirseniz kaydın
@@ -762,7 +937,7 @@
     </div>
 
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">⚡️ Yaralanma Mekanizması</div>
+      <div class="section-title">Yaralanma Mekanizması</div>
       <div id="aclMech"></div>
       <div style="font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6;">
         Video analizi çalışmalarında temassız %45, indirekt temas %41, direkt temas %18 civarında
@@ -771,7 +946,7 @@
     </div>
 
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">⏱ Yaralanma → Ameliyat Gecikmesi</div>
+      <div class="section-title">Yaralanma → Ameliyat Gecikmesi</div>
       <div id="aclDelay"></div>
       <div style="font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6;">
         6 ayı aşan gecikme medial menisküs yırtığı riskiyle ilişkili bildirilmiştir;
@@ -780,7 +955,7 @@
     </div>
 
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">⚽️ Spor ve Maruziyet</div>
+      <div class="section-title">Spor ve Maruziyet</div>
       <div id="aclSport"></div>
       <div style="font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6;">
         Maruziyet = haftada seans × seans süresi × yılda ay × yıl. Bu sayılar grup içi
@@ -790,7 +965,7 @@
     </div>
 
     <div class="card table-card" style="margin-bottom:20px;">
-      <div class="section-title">📋 Hastalar</div>
+      <div class="section-title">Hastalar</div>
       <div class="filter-bar">
         <input type="text" id="aclFilterName" placeholder="Hasta ara..." oninput="renderAclTable()" style="width:180px;">
         <span class="count-badge" id="aclCount">—</span>
@@ -799,7 +974,7 @@
     </div>
 
     <div class="card" id="aclDetailCard" style="display:none;">
-      <div class="section-title">🔎 Hasta Ayrıntısı</div>
+      <div class="section-title">Hasta Ayrıntısı</div>
       <div id="aclDetail"></div>
     </div>
   </div><!-- /aclBlock -->
@@ -809,7 +984,7 @@
   <div id="hipView" style="display:none;">
     <div class="tumor-layout" style="margin-bottom:24px;">
       <div class="card body-map-card">
-        <div class="section-title">🕐 Labrum Haritası</div>
+        <div class="section-title">Labrum Haritası</div>
         <div class="hip-stage">
           <div class="hip-topbar">
             <div class="hip-modes">
@@ -832,7 +1007,7 @@
         </div>
       </div>
       <div class="card tumor-form-card">
-        <div class="section-title">📋 Kalça Artroskopisi Kaydı</div>
+        <div class="section-title">Kalça Artroskopisi Kaydı</div>
         <div class="form-row3">
           <div class="form-group"><label>Hasta Adı Soyadı</label><input type="text" id="hName" placeholder="Ad Soyad"></div>
           <div class="form-group"><label>Hasta ID</label><input type="text" id="hId" placeholder="12345"></div>
@@ -889,7 +1064,7 @@
       </div>
     </div>
     <div class="card link-card" style="margin-bottom:24px;">
-      <div class="section-title">🔗 Kalça Anketi Linki Oluştur</div>
+      <div class="section-title">Kalça Anketi Linki Oluştur</div>
       <div class="form-row">
         <div class="form-group"><label>Hasta Adı Soyadı</label><input type="text" id="lhName" placeholder="Ahmet Yılmaz"></div>
         <div class="form-group"><label>Hasta ID / TC</label><input type="text" id="lhId" placeholder="12345"></div>
@@ -911,7 +1086,7 @@
     </div>
 
     <div class="card table-card">
-      <div class="section-title">🗂 Kalça Artroskopisi Hastaları</div>
+      <div class="section-title">Kalça Artroskopisi Hastaları</div>
       <div class="tp-grid" id="hipGrid"></div>
     </div>
   </div>
@@ -919,12 +1094,12 @@
   <!-- Tümör modülü -->
   <div id="tumorView" style="display:none;">
     <div class="t-subtabs">
-      <button class="t-subtab active" onclick="setTumorMode('kemik', this)">🦴 Kemik Tümörleri</button>
-      <button class="t-subtab" onclick="setTumorMode('yumusak', this)">💪 Yumuşak Doku Tümörleri</button>
+      <button class="t-subtab active" onclick="setTumorMode('kemik', this)">Kemik Tümörleri</button>
+      <button class="t-subtab" onclick="setTumorMode('yumusak', this)">Yumuşak Doku Tümörleri</button>
     </div>
     <div class="tumor-layout" style="margin-bottom:24px;">
       <div class="card body-map-card">
-        <div class="section-title">🧬 Yeni Tümör Kaydı — Lokalizasyon Seçin</div>
+        <div class="section-title">Yeni Tümör Kaydı — Lokalizasyon Seçin</div>
         <div id="bodyMapWrap"></div>
         <div id="detailWrap" style="display:none;">
           <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
@@ -958,7 +1133,7 @@
         </div>
       </div>
       <div class="card tumor-form-card">
-        <div class="section-title">📋 Klinik Bilgiler</div>
+        <div class="section-title">Klinik Bilgiler</div>
         <div class="loc-banner empty" id="tLocBanner">Lokalizasyon seçilmedi — soldaki haritadan bölge seçin</div>
         <div class="form-row3">
           <div class="form-group"><label>Hasta Adı Soyadı</label><input type="text" id="tName" placeholder="Ad Soyad"></div>
@@ -1049,7 +1224,7 @@
     </div>
 
     <div class="card table-card">
-      <div class="section-title">🗂 Tümör Hastaları</div>
+      <div class="section-title">Tümör Hastaları</div>
       <div class="tp-grid" id="tpGrid"></div>
     </div>
   </div>
@@ -1057,7 +1232,7 @@
   <!-- ═══ PROM ÇALIŞMALARI — bağımsız anket toplama ═══ -->
   <div id="uykuView" style="display:none;">
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">📚 Çalışmalar</div>
+      <div class="section-title">Çalışmalar</div>
       <div class="study-tabs">
         <button class="study-tab active" data-s="uyku">
           <div class="st-name">Uyku Pozisyonu &amp; Omuz Ağrısı</div>
@@ -1068,7 +1243,7 @@
     </div>
 
     <div class="card link-card" style="margin-bottom:20px;">
-      <div class="section-title">🔗 Katılımcı Linki Oluştur</div>
+      <div class="section-title">Katılımcı Linki Oluştur</div>
       <div class="form-row">
         <div class="form-group"><label>Ad Soyad <span style="font-weight:400;color:var(--muted);">(boş bırakılabilir)</span></label>
           <input type="text" id="luName" placeholder="Katılımcı adı"></div>
@@ -1092,7 +1267,7 @@
     </div>
 
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">📱 Oda QR Kodu</div>
+      <div class="section-title">Oda QR Kodu</div>
       <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;">
         Birlikte çalıştığınız hekimler için. Hasta kendi telefonuyla okutup anketi doldurur —
         hekimin panele girmesine, link göndermesine gerek kalmaz.
@@ -1126,17 +1301,17 @@
     <div class="stats-grid" id="uykuStats"></div>
 
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">🛏 Uyku Pozisyonu Dağılımı</div>
+      <div class="section-title">Uyku Pozisyonu Dağılımı</div>
       <div id="posDist"></div>
     </div>
 
     <div class="card" style="margin-bottom:20px;">
-      <div class="section-title">🎯 Yattığı Taraf ile Ağrılı Taraf İlişkisi</div>
+      <div class="section-title">Yattığı Taraf ile Ağrılı Taraf İlişkisi</div>
       <div id="sideConcord"></div>
     </div>
 
     <div class="card table-card">
-      <div class="section-title">📋 Katılımcılar</div>
+      <div class="section-title">Katılımcılar</div>
       <div style="overflow-x:auto;"><table class="data-table" id="uykuTable"></table></div>
     </div>
   </div>
@@ -1180,8 +1355,23 @@ function branchOf(diag) {
   return 'Sports Medicine'; // eski/bilinmeyen tanılar varsayılan olarak Sports Medicine'de
 }
 
+const HERO = {
+  'Sports Medicine':    ['Klinik sonuç paneli', 'Sports <span class="ds-silver">Medicine</span>', 'Omuz ve diz cerrahisinde ameliyat öncesi değerlendirme ve takip skorları.'],
+  'Tümör':              ['Ortopedik onkoloji', 'Tümör <span class="ds-silver">kayıtları</span>', 'Lokalizasyon, tedavi süreci ve olay zaman çizelgesi.'],
+  'Kalça Artroskopisi': ['Hip arthroscopy registry', 'Kalça <span class="ds-silver">artroskopisi</span>', 'Labrum haritası, morfoloji ve Pre-op · 3. ay · 6. ay · 1. yıl takibi.'],
+  'PROM Çalışmaları':   ['Araştırma', 'PROM <span class="ds-silver">çalışmaları</span>', 'Bağımsız anket toplama — uyku pozisyonu çalışması.'],
+};
+function setHero(name) {
+  const h = HERO[name]; if (!h) return;
+  const t = document.getElementById('heroTitle');
+  document.getElementById('heroEyebrow').textContent = h[0];
+  t.innerHTML = h[1];
+  document.getElementById('heroSub').textContent = h[2];
+  t.classList.remove('ds-in'); void t.offsetWidth; t.classList.add('ds-in');
+}
 function setBranch(name, btn) {
   activeBranch = name;
+  setHero(name);
   document.querySelectorAll('.branch-tab').forEach(t => t.classList.remove('active'));
   btn.classList.add('active');
   const VIEWS = { 'Sports Medicine': 'sportsView', 'Tümör': 'tumorView',
