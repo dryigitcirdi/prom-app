@@ -1,0 +1,13 @@
+{
+  "name": "Kalça Artroskopisi",
+  "short_name": "Kalça",
+  "start_url": "hekim-kalca.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f5f3",
+  "theme_color": "#f5f5f3",
+  "icons": [
+    { "src": "img/app/kalca-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/app/kalca-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

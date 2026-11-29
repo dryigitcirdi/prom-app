@@ -897,7 +897,7 @@
         <div class="form-group"><label>Taraf</label>
           <select id="lhSide"><option value="Sağ kalça">Sağ</option><option value="Sol kalça">Sol</option></select></div>
         <div class="form-group"><label>Takip Dönemi</label>
-          <select id="lhFU"><option value="preop">Pre-op</option><option value="1m">1. Ay</option><option value="3m">3. Ay</option><option value="6m">6. Ay</option><option value="12m">12. Ay</option></select></div>
+          <select id="lhFU"><option value="preop">Pre-op</option><option value="3m">3. Ay</option><option value="6m">6. Ay</option><option value="12m">1. Yıl</option></select></div>
         <div><button class="btn btn-primary" onclick="generateHipLink()">Link Oluştur</button></div>
       </div>
       <div class="link-result" id="lhResult">
@@ -3557,7 +3557,7 @@ function generateHipLink() {
   shortenHipLink({ name, pid: id, surgery, leg, fu });
   document.getElementById('lhText').textContent = url;
   document.getElementById('lhResult').style.display = 'block';
-  const FU_LABELS = { preop: 'Pre-op', '1m': '1. Ay', '3m': '3. Ay', '6m': '6. Ay', '12m': '12. Ay' };
+  const FU_LABELS = { preop: 'Pre-op', '3m': '3. Ay', '6m': '6. Ay', '12m': '1. Yıl' };
   const d = new Date(surgery), days = Math.floor((new Date() - d) / 86400000);
   document.getElementById('lhMeta').textContent =
     `${name} · Kalça Artroskopisi · ${FU_LABELS[fu]} değerlendirmesi · Girişim: ${d.toLocaleDateString('tr-TR')} · Bugün itibarıyla ${days}. gün`;
@@ -3929,9 +3929,11 @@ function numOrNull(id) {
 }
 
 // ── Kalça takip dönemleri ──
-const HIP_FU = ['Pre-op', '1. Ay', '3. Ay', '6. Ay', '12. Ay'];
-const HIP_FU_OFFSET = { 'Pre-op': 0, '1. Ay': 30, '3. Ay': 90, '6. Ay': 180, '12. Ay': 365 };
-const HIP_FU_CLS = { 'Pre-op': 'fu-preop', '1. Ay': 'fu-2wk', '3. Ay': 'fu-6w', '6. Ay': 'fu-6m', '12. Ay': 'fu-12m' };
+// Takvim: Pre-op · 3. ay · 6. ay · 1. yıl (tabloda "12. Ay" adıyla durur)
+const HIP_FU = ['Pre-op', '3. Ay', '6. Ay', '12. Ay'];
+const HIP_FU_OFFSET = { 'Pre-op': 0, '3. Ay': 90, '6. Ay': 180, '12. Ay': 365 };
+const HIP_FU_CLS = { 'Pre-op': 'fu-preop', '3. Ay': 'fu-6w', '6. Ay': 'fu-6m', '12. Ay': 'fu-12m' };
+const hipFuAd = s => s === '12. Ay' ? '1. Yıl' : s;
 // PROM satırları: 0-100 ve yüksek = iyi (VAS hariç)
 const HIP_PROMS = [
   { key: 'vas',    label: 'VAS (ağrı)',      max: 10,  low: true  },
@@ -3963,10 +3965,10 @@ function hipNextBadge(p) {
     if (p.fu && p.fu[seg]) continue;
     const t = new Date(surgery); t.setDate(t.getDate() + HIP_FU_OFFSET[seg]); t.setHours(0, 0, 0, 0);
     const days = Math.round((t - today) / 86400000);
-    if (days < 0)   return `<span class="score-pill score-bad">${seg} · ${-days} gün gecikti</span>`;
-    if (days === 0) return `<span class="score-pill score-mid">${seg} · bugün</span>`;
-    if (days <= 7)  return `<span class="score-pill score-mid">${seg} · ${days} gün kaldı</span>`;
-    return `<span class="score-pill" style="background:var(--primary-light);color:var(--primary)">${seg} · ${days} gün kaldı</span>`;
+    if (days < 0)   return `<span class="score-pill score-bad">${hipFuAd(seg)} · ${-days} gün gecikti</span>`;
+    if (days === 0) return `<span class="score-pill score-mid">${hipFuAd(seg)} · bugün</span>`;
+    if (days <= 7)  return `<span class="score-pill score-mid">${hipFuAd(seg)} · ${days} gün kaldı</span>`;
+    return `<span class="score-pill" style="background:var(--primary-light);color:var(--primary)">${hipFuAd(seg)} · ${days} gün kaldı</span>`;
   }
   return '<span class="score-pill score-good">Takip tamam ✓</span>';
 }
@@ -4005,11 +4007,11 @@ function hipFuPanel(p, i) {
   return `
     <div class="hip-fu" id="hipfu_${i}" style="display:${hipOpenFu.has(i) ? '' : 'none'};">
       <table>
-        <thead><tr><th></th>${HIP_FU.map(seg => `<th><span class="fu-badge ${HIP_FU_CLS[seg]}">${seg}</span></th>`).join('')}</tr></thead>
+        <thead><tr><th></th>${HIP_FU.map(seg => `<th><span class="fu-badge ${HIP_FU_CLS[seg]}">${hipFuAd(seg)}</span></th>`).join('')}</tr></thead>
         <tbody><tr><td>Tarih</td>${dates}</tr>${rows}</tbody>
       </table>
       <div class="hip-add">
-        <select id="hfSeg_${i}">${HIP_FU.map(s => `<option>${s}</option>`).join('')}</select>
+        <select id="hfSeg_${i}">${HIP_FU.map(s => `<option value="${s}">${hipFuAd(s)}</option>`).join('')}</select>
         <input type="date" id="hfDate_${i}">
         <span class="lbl">VAS</span><input type="number" id="hfVas_${i}" min="0" max="10" placeholder="0-10">
         <span class="lbl">iHOT</span><input type="number" id="hfIhot_${i}" min="0" max="100" step="0.1">
@@ -4039,7 +4041,9 @@ function renderHipPatients() {
         <div class="tp-name">${p.name}${p.age ? ' · ' + p.age + 'y' : ''} <span style="font-weight:500;color:var(--muted);font-size:12px;">· ${p.side} kalça</span></div>
         <div class="tp-dx">${p.surgery ? 'Cerrahi: ' + fmtDate(p.surgery) : ''}</div>
         <div class="tp-badges">
-          <span class="score-pill score-bad">Yırtık: ${hipArcLabel(p.a, p.b)}</span>
+          ${p.a !== null && p.a !== undefined && p.b !== null && p.b !== undefined
+            ? `<span class="score-pill score-bad">Yırtık: ${hipArcLabel(p.a, p.b)}</span>`
+            : '<span class="score-pill" style="background:#f1f5f9;color:#64748b">Ameliyat bekliyor</span>'}
           ${p.anchors && p.anchors.length
             ? `<span class="score-pill" style="background:#e0f2fe;color:#0369a1">⚓ ${p.anchors.length} ankor · ${hipAnchorSummary(p.anchors)}</span>` : ''}
           ${p.fai ? `<span class="score-pill score-mid">FAI: ${p.fai}</span>` : ''}

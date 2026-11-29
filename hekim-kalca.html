@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kalça">
+<link rel="manifest" href="manifest-kalca.webmanifest">
+<link rel="apple-touch-icon" href="img/app/kalca-180.png">
+<link rel="icon" href="img/app/kalca-192.png">
+<title>Kalça Artroskopisi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f5f3; --bg2:#ececea; --card:#ffffff;
+  --ink:#0b0b0c; --ink2:#2b2b30; --mute:#86868f; --mute2:#b9b9c0;
+  --hair:rgba(11,11,12,.09); --hair2:rgba(11,11,12,.05);
+  --blue:#1f5cff; --blue2:#5b8cff; --ice:#e9f0ff;
+  --rose:#ff2d55; --rose-t:#ffe7ec; --amber-t:#fff1d9; --amber:#a35d00;
+  --r:22px;
+  --sh1:0 1px 2px rgba(11,11,12,.04), 0 10px 28px -14px rgba(11,11,12,.14);
+  --sh2:0 2px 8px rgba(11,11,12,.05), 0 28px 64px -26px rgba(11,11,12,.26);
+  --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.45,.64,1);
+  --sb:env(safe-area-inset-bottom,0px); --st:env(safe-area-inset-top,0px);
+  --mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{font-family:'Geist',-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;
+  min-height:100vh;overflow-x:hidden;font-feature-settings:"ss01","cv11"}
+body::before{content:'';position:fixed;inset:-20vh -20vw auto auto;width:70vw;height:70vw;max-width:720px;max-height:720px;
+  background:radial-gradient(circle at 60% 40%,rgba(91,140,255,.16),transparent 62%),
+             radial-gradient(circle at 30% 70%,rgba(190,194,202,.28),transparent 60%);
+  filter:blur(30px);pointer-events:none;z-index:0}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:0 16px}
+
+/* ── Üst çubuk ── */
+.top{position:sticky;top:0;z-index:40;padding-top:var(--st);background:rgba(245,245,243,.72);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid transparent;transition:border-color .3s}
+.top.line{border-color:var(--hair)}
+.top-in{max-width:760px;margin:0 auto;height:56px;display:flex;align-items:center;gap:6px;padding:0 8px 0 12px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.02em;font-size:15.5px}
+.top-t{font-weight:620;letter-spacing:-.02em;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp{flex:1}
+.ib{width:40px;height:40px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;transition:background .2s,transform .2s var(--ease)}
+.ib:active{background:var(--bg2);transform:scale(.94)}
+.ib svg{width:22px;height:22px}
+.ib.spin svg{animation:rot .9s linear infinite}
+.tb{height:36px;padding:0 14px;border-radius:11px;border:1px solid var(--hair);background:#fff;font-weight:600;font-size:14px}
+.tb:active{transform:scale(.96)}
+
+/* ── Genel ── */
+.enter{animation:rise .55s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes rot{to{transform:rotate(360deg)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,92,255,.42)}70%{box-shadow:0 0 0 8px rgba(31,92,255,0)}100%{box-shadow:0 0 0 0 rgba(31,92,255,0)}}
+@keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,24px) scale(1.06)}}
+
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:9px}
+.eyebrow::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px rgba(31,92,255,.14)}
+.h1{font-size:clamp(36px,10vw,56px);font-weight:700;letter-spacing:-.05em;line-height:.98;margin-top:14px}
+.silver{background:linear-gradient(180deg,#8f939b 0%,#c9ccd2 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--mute);font-size:15.5px;margin-top:14px;max-width:36ch}
+
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--hair2);box-shadow:var(--sh1)}
+
+/* ── Düğmeler ── */
+.btn{height:54px;border-radius:16px;border:0;font-weight:600;font-size:16px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  transition:transform .25s var(--ease),box-shadow .25s,background .2s,opacity .2s;letter-spacing:-.01em}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5}
+.btn.pri{background:linear-gradient(180deg,#26262b,#0b0b0c);color:#fff;box-shadow:0 12px 30px -14px rgba(11,11,12,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn.sec{background:#fff;border:1px solid var(--hair);color:var(--ink)}
+.btn.blue{background:linear-gradient(180deg,#3a70ff,#1f5cff);color:#fff;box-shadow:0 12px 30px -14px rgba(31,92,255,.7),inset 0 1px 0 rgba(255,255,255,.2)}
+.btn svg{width:20px;height:20px}
+.btn.sm{height:38px;border-radius:12px;font-size:14px;padding:0 14px}
+
+/* ── Kilit ── */
+.lock{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;position:relative;overflow:hidden}
+.orb{position:absolute;width:560px;height:560px;border-radius:50%;top:-200px;right:-220px;
+  background:radial-gradient(circle at 35% 35%,rgba(91,140,255,.42),transparent 58%),radial-gradient(circle at 65% 70%,rgba(185,189,198,.55),transparent 60%);
+  filter:blur(46px);animation:float 16s ease-in-out infinite}
+.orb.b{top:auto;right:auto;bottom:-260px;left:-240px;animation-duration:22s;animation-direction:reverse;opacity:.7}
+.lock-mark{width:104px;height:104px;margin-bottom:26px;position:relative}
+.lock h1{font-size:clamp(32px,8vw,44px);font-weight:700;letter-spacing:-.045em;line-height:1.02;position:relative}
+.lock p{color:var(--mute);margin:12px 0 30px;position:relative}
+.pin{width:232px;height:62px;text-align:center;font-size:28px;letter-spacing:.55em;padding-left:.55em;font-family:var(--mono);border-radius:18px;
+  border:1px solid var(--hair);background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);position:relative;transition:border-color .2s,box-shadow .2s}
+.pin:focus{outline:none;border-color:rgba(31,92,255,.5);box-shadow:0 0 0 5px rgba(31,92,255,.12)}
+.pin-err{min-height:22px;margin-top:14px;font-size:14px;color:var(--mute);position:relative}
+
+/* ── Liste ── */
+.hero{padding:30px 2px 22px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.stat{padding:15px 15px 13px;border-radius:18px}
+.stat b{display:block;font-size:30px;font-weight:650;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--mute);font-weight:500}
+.stat.live b{color:var(--blue)} .stat.alert b{color:var(--rose)}
+.tools{display:flex;gap:10px;margin-bottom:14px;align-items:center}
+.search{position:relative;flex:1}
+.search svg{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--mute)}
+.search input{width:100%;height:46px;border-radius:14px;border:1px solid var(--hair);background:rgba(255,255,255,.8);padding:0 14px 0 40px;font-size:15.5px;transition:border-color .2s,box-shadow .2s}
+.search input:focus{outline:none;border-color:rgba(31,92,255,.45);box-shadow:0 0 0 4px rgba(31,92,255,.1)}
+.filters{margin-bottom:16px}
+.case{display:grid;grid-template-columns:58px 1fr auto;gap:14px;align-items:center;padding:13px 14px 13px 12px;margin-bottom:10px;border-radius:20px;
+  cursor:pointer;transition:transform .35s var(--ease),box-shadow .35s;animation:rise .55s var(--ease) both;animation-delay:var(--d,0ms)}
+.case:active{transform:scale(.985)}
+@media (hover:hover){.case:hover{transform:translateY(-2px);box-shadow:var(--sh2)}}
+.case svg.mini{width:58px;height:58px;display:block}
+.case-n{font-weight:620;font-size:16.5px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.case-m{font-size:13px;color:var(--mute);margin-top:1px;font-variant-numeric:tabular-nums}
+.case-x{font-size:12.5px;margin-top:7px;display:flex;align-items:center;gap:6px;font-weight:550}
+.case-x.live{color:var(--blue)} .case-x.alert{color:var(--rose)} .case-x.ok{color:var(--ink2)} .case-x.mute{color:var(--mute)}
+.tl{display:flex;gap:9px;align-items:flex-start}
+.tl div{display:flex;flex-direction:column;align-items:center;gap:5px}
+.tl i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--mute2);display:block}
+.tl small{font-family:var(--mono);font-size:9.5px;color:var(--mute);letter-spacing:.04em}
+.tl i.done{background:var(--blue);border-color:var(--blue)}
+.tl i.soon,.tl i.open{border-color:var(--blue);animation:pulse 2.2s infinite}
+.tl i.late{background:var(--rose);border-color:var(--rose)}
+.tl i.missed,.tl i.nodate{border-style:dashed}
+.empty{text-align:center;padding:56px 20px;color:var(--mute)}
+.empty svg{width:96px;height:96px;margin-bottom:16px;opacity:.9}
+.empty b{display:block;color:var(--ink);font-size:18px;font-weight:620;letter-spacing:-.02em;margin-bottom:6px}
+.sk{height:86px;border-radius:20px;margin-bottom:10px;background:linear-gradient(90deg,#ebebe9 25%,#f6f6f4 37%,#ebebe9 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite}
+.fab{position:fixed;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);z-index:30;height:56px;padding:0 24px 0 10px;border-radius:99px;
+  box-shadow:0 18px 40px -16px rgba(11,11,12,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.fab .plus{width:38px;height:38px;border-radius:50%;background:var(--blue);display:grid;place-items:center;box-shadow:0 0 0 4px rgba(31,92,255,.25)}
+.fab .plus svg{width:18px;height:18px;color:#fff}
+.pad-b{height:110px}
+
+/* ── Segment ── */
+.seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);background:var(--bg2);border-radius:14px;padding:4px}
+.seg::before{content:'';position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:10px;background:#fff;
+  box-shadow:0 1px 2px rgba(11,11,12,.08),0 4px 12px -4px rgba(11,11,12,.14);transform:translateX(calc(100% * var(--i)));
+  transition:transform .5s var(--spring),opacity .25s}
+.seg[data-empty]::before{opacity:0}
+.seg button{position:relative;z-index:1;border:0;background:none;height:42px;border-radius:10px;font-weight:560;font-size:13.5px;color:var(--mute);
+  transition:color .25s;letter-spacing:-.01em;padding:0 4px;white-space:nowrap}
+.seg button.on{color:var(--ink)}
+.seg.dark{background:rgba(11,11,12,.06)}
+
+/* ── Düzenleyici ── */
+.pills{position:sticky;top:calc(56px + var(--st));z-index:20;display:flex;gap:6px;overflow-x:auto;padding:10px 16px 12px;margin:0 -16px;scrollbar-width:none;
+  background:linear-gradient(var(--bg) 72%,rgba(245,245,243,0))}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;height:34px;padding:0 15px;border-radius:99px;border:1px solid var(--hair);background:rgba(255,255,255,.78);font-weight:560;font-size:13.5px;color:var(--mute);transition:all .3s var(--ease)}
+.pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sec{padding:22px 18px 20px;margin-bottom:14px;scroll-margin-top:calc(118px + var(--st))}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin-bottom:18px}
+.sec-n{font-family:var(--mono);font-size:12px;color:var(--mute2);letter-spacing:.08em}
+.sec-t{font-size:21px;font-weight:650;letter-spacing:-.03em}
+.sec-s{font-size:12.5px;color:var(--mute);margin-left:auto;text-align:right}
+.field{display:block;margin-bottom:14px}
+.field>label,.lbl{font-size:12.5px;font-weight:560;color:var(--mute);margin:0 0 7px 2px;display:block;letter-spacing:.005em}
+.lbl em,.field>label em{color:var(--blue);font-style:normal}
+.inp{width:100%;height:52px;border-radius:14px;border:1px solid var(--hair);background:#fff;padding:0 16px;font-size:16.5px;
+  transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;appearance:none}
+.inp:focus{outline:none;border-color:rgba(31,92,255,.5);box-shadow:0 0 0 4px rgba(31,92,255,.12)}
+.inp.err{border-color:var(--rose);box-shadow:0 0 0 4px rgba(255,45,85,.12)}
+.inp[readonly]{background:var(--bg);color:var(--ink2)}
+textarea.inp{height:auto;min-height:96px;padding:14px 16px;resize:vertical;line-height:1.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note{font-size:12px;color:var(--mute);margin:7px 2px 0}
+.divider{height:1px;background:var(--hair2);margin:18px 0}
+
+/* gösterge (CE / alfa) */
+.gauge{margin-bottom:6px}
+.g-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:4px}
+.g-val{display:flex;align-items:baseline;gap:2px}
+.g-val input{width:3.6ch;border:0;background:transparent;font-size:40px;font-weight:650;letter-spacing:-.04em;line-height:1;
+  font-variant-numeric:tabular-nums;caret-color:var(--blue);padding:0}
+.g-val input:focus{outline:none}
+.g-val input::placeholder{color:var(--mute2)}
+.g-val small{font-size:20px;color:var(--mute);font-weight:500}
+.g-track{position:relative;height:44px}
+.g-zones{position:absolute;left:14px;right:14px;top:17px;height:10px;display:flex;gap:2px;border-radius:99px;overflow:hidden;pointer-events:none}
+.g-zones i{display:block;height:100%}
+.g-range{position:absolute;inset:0;width:100%;height:44px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+.g-range:focus{outline:none}
+.g-range::-webkit-slider-runnable-track{height:44px;background:transparent}
+.g-range::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:8px;border-radius:50%;background:#fff;border:7px solid var(--gc,var(--blue));
+  box-shadow:0 0 0 1px rgba(11,11,12,.05),0 6px 16px -4px rgba(11,11,12,.35);transition:transform .2s var(--ease),border-color .3s}
+.g-range:active::-webkit-slider-thumb{transform:scale(1.12)}
+.g-range::-moz-range-track{height:44px;background:transparent}
+.g-range::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:7px solid var(--gc,var(--blue));box-shadow:0 6px 16px -4px rgba(11,11,12,.35)}
+.gauge.unset .g-range{--gc:var(--mute2)}
+.g-scale{position:relative;height:16px;margin:0 14px}
+.g-scale span{position:absolute;transform:translateX(-50%);font-family:var(--mono);font-size:10.5px;color:var(--mute)}
+.tag{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;font-size:12.5px;font-weight:600;letter-spacing:-.005em;white-space:nowrap;transition:all .3s var(--ease)}
+.tag::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.tag.rose{background:var(--rose-t);color:#c80f3c} .tag.amber{background:var(--amber-t);color:var(--amber)}
+.tag.blue{background:var(--ice);color:var(--blue)} .tag.mute{background:var(--bg2);color:var(--mute)} .tag.ink{background:var(--ink);color:#fff}
+.tag.plain::before{display:none}
+
+/* traksiyon */
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:52px;height:52px;border-radius:14px;border:1px solid var(--hair);background:#fff;font-size:24px;font-weight:400;display:grid;place-items:center;transition:transform .2s var(--ease)}
+.stepper button:active{transform:scale(.92);background:var(--bg)}
+.stepper .sv{flex:1;display:flex;align-items:baseline;justify-content:center;gap:6px;height:52px;border-radius:14px;background:var(--bg)}
+.stepper input{width:3.2ch;text-align:right;border:0;background:transparent;font-size:30px;font-weight:650;letter-spacing:-.04em;font-variant-numeric:tabular-nums;padding:0;line-height:52px}
+.stepper input:focus{outline:none}
+.stepper small{color:var(--mute);font-size:14px}
+
+/* labrum saati */
+.clock-card{padding:18px 16px 18px;margin-bottom:14px;position:relative;overflow:hidden;scroll-margin-top:calc(118px + var(--st))}
+.clock-card::before{content:'';position:absolute;left:50%;top:52%;width:120%;aspect-ratio:1;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(91,140,255,.10),transparent 58%);pointer-events:none}
+.clock-tools{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;position:relative}
+.clock-types{margin-top:10px;position:relative;transition:opacity .3s,transform .3s var(--ease)}
+.clock-wrap{position:relative;margin:6px auto 0;max-width:420px}
+.clock-wrap svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.hit{fill:transparent;cursor:pointer;transition:fill .2s}
+@media (hover:hover){.hit:hover{fill:rgba(31,92,255,.07)}}
+.ahit{fill:transparent;cursor:pointer}
+@media (hover:hover){.ahit:hover{fill:rgba(31,92,255,.1)}}
+.band.anim{animation:draw .75s var(--ease) both}
+.band.half{opacity:.4}
+.anc{transform-box:fill-box;transform-origin:center;cursor:pointer}
+.anc.new{animation:pop .45s var(--spring) both}
+.readout{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:4px;position:relative;min-height:34px}
+.chip{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:99px;background:var(--bg);font-size:13px;font-weight:560;font-variant-numeric:tabular-nums;border:1px solid var(--hair2)}
+.chip i{width:9px;height:9px;border-radius:50%;display:block}
+.chip.x{cursor:pointer}
+.chip.x::after{content:'×';color:var(--mute);margin-left:2px;font-size:15px}
+.hint{text-align:center;font-size:12.5px;color:var(--mute);margin-top:10px;position:relative}
+
+/* ── Vaka ── */
+.c-hero{padding:22px 2px 18px}
+.c-name{font-size:clamp(30px,8vw,44px);font-weight:700;letter-spacing:-.045em;line-height:1.02}
+.c-meta{color:var(--mute);margin-top:10px;font-size:15px;font-variant-numeric:tabular-nums}
+.c-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.c-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.sumcard{padding:18px}
+.sumcard .clock-wrap{max-width:300px;margin:0 auto 6px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:12px 2px;border-top:1px solid var(--hair2);font-size:14.5px}
+.kv span{color:var(--mute)} .kv b{font-weight:580;text-align:right}
+.ttl{font-size:18px;font-weight:650;letter-spacing:-.025em;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.ttl small{font-size:12.5px;color:var(--mute);font-weight:500;margin-left:auto}
+.tline{position:relative;padding-left:30px;margin-top:6px}
+.tline::before{content:'';position:absolute;left:10px;top:24px;bottom:24px;width:1.5px;background:var(--hair)}
+.node{position:relative;padding:14px 0;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--hair2);min-height:68px}
+.node:last-child{border-bottom:0}
+.dot{position:absolute;left:-30px;top:50%;margin-top:-11px;width:22px;height:22px;border-radius:50%;background:#fff;border:1.5px solid var(--mute2);display:grid;place-items:center}
+.dot svg{width:12px;height:12px;color:#fff}
+.dot.done{background:var(--blue);border-color:var(--blue)}
+.dot.soon,.dot.open{border-color:var(--blue);animation:pulse 2.2s infinite}
+.dot.soon::after,.dot.open::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.dot.late{border-color:var(--rose);background:var(--rose-t)}
+.dot.late::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--rose)}
+.dot.missed,.dot.nodate{border-style:dashed}
+.node-t{font-weight:620;font-size:15.5px;letter-spacing:-.015em}
+.node-s{font-size:13px;color:var(--mute);margin-top:1px;font-variant-numeric:tabular-nums}
+.node-s.live{color:var(--blue)} .node-s.alert{color:var(--rose)}
+.node-r{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.sc{font-family:var(--mono);font-size:11.5px;padding:5px 8px;border-radius:8px;background:var(--bg);white-space:nowrap}
+.sc b{font-family:'Geist';font-weight:650;font-size:13px;margin-left:3px}
+.chart svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+
+/* ── Alt çubuk ── */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 16px calc(12px + var(--sb));background:rgba(245,245,243,.8);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--hair)}
+.bar-in{max-width:728px;margin:0 auto;display:flex;gap:10px}
+.bar-in .btn{flex:1}
+
+/* ── Alt sayfa (QR) ── */
+.sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.sheet .bd{position:absolute;inset:0;background:rgba(11,11,12,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .4s}
+.sheet .panel{position:relative;width:100%;max-width:520px;background:#fff;border-radius:30px 30px 0 0;padding:10px 20px calc(22px + var(--sb));
+  transform:translateY(105%);transition:transform .55s var(--ease);box-shadow:0 -24px 70px -24px rgba(0,0,0,.35)}
+.sheet.show{pointer-events:auto}
+.sheet.show .bd{opacity:1}
+.sheet.show .panel{transform:none}
+.grab{width:38px;height:5px;border-radius:99px;background:var(--bg2);margin:0 auto 16px}
+.sh-t{font-size:22px;font-weight:680;letter-spacing:-.035em;text-align:center}
+.sh-s{color:var(--mute);text-align:center;font-size:14px;margin-top:4px}
+.qr{width:236px;height:236px;margin:18px auto 16px;border-radius:24px;background:#fff;display:grid;place-items:center;
+  box-shadow:inset 0 0 0 1px var(--hair),0 18px 40px -22px rgba(11,11,12,.35);position:relative;overflow:hidden}
+.qr canvas{width:200px;height:200px;display:block;animation:rise .5s var(--ease) both}
+.qr .sk{position:absolute;inset:18px;height:auto;margin:0;border-radius:14px}
+.linkrow{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:14px;padding:0 6px 0 14px;height:50px;font-family:var(--mono);font-size:13.5px;margin-bottom:12px}
+.linkrow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts .wide{grid-column:1/-1}
+.wa{width:20px;height:20px;border-radius:6px;background:#25d366;display:grid;place-items:center}
+.wa svg{width:13px;height:13px;color:#fff}
+.sh-note{font-size:12.5px;color:var(--mute);text-align:center;margin-top:12px}
+
+.toast{position:fixed;left:50%;bottom:calc(100px + var(--sb));transform:translate(-50%,18px);opacity:0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:99px;
+  font-weight:560;font-size:14.5px;z-index:90;transition:all .45s var(--ease);box-shadow:var(--sh2);white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:var(--rose)}
+
+@media (max-width:560px){
+  .stats{grid-template-columns:1fr 1fr}
+}
+@media (min-width:760px){
+  .c-grid{grid-template-columns:1fr 1fr}
+  .c-grid .span2{grid-column:1/-1}
+  .sheet{align-items:center}
+  .sheet .panel{border-radius:30px;padding-bottom:24px;transform:translateY(40px) scale(.96);opacity:0;transition:transform .5s var(--ease),opacity .35s}
+  .sheet.show .panel{transform:none;opacity:1}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Kilit -->
+<section class="lock" id="lock">
+  <div class="orb"></div><div class="orb b"></div>
+  <svg class="lock-mark" viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="44" fill="none" stroke="#e7e8eb" stroke-width="14"/>
+    <circle cx="60" cy="60" r="44" fill="none" stroke="url(#lm)" stroke-width="14" stroke-linecap="round"
+      stroke-dasharray="92 300" transform="rotate(-90 60 60)" style="--len:92;animation:draw 1.2s var(--ease) .2s both"/>
+    <circle cx="60" cy="16" r="5" fill="#1f5cff"/>
+    <defs><linearGradient id="lm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b87"/><stop offset="1" stop-color="#ff2d55"/></linearGradient></defs>
+  </svg>
+  <div class="eyebrow" style="position:relative;justify-content:center;margin-bottom:12px">Hip Arthroscopy Registry</div>
+  <h1>Kalça <span class="silver">artroskopisi</span></h1>
+  <p>Hekim girişi · erişim kodunuzu girin</p>
+  <input class="pin" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Erişim kodu">
+  <div class="pin-err" id="pinErr"></div>
+</section>
+
+<!-- Uygulama -->
+<div id="app" hidden>
+  <header class="top" id="top"><div class="top-in" id="topIn"></div></header>
+  <main class="wrap" id="main"></main>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="bd" onclick="closeSheet()"></div>
+  <div class="panel" role="dialog" aria-modal="true">
+    <div class="grab"></div>
+    <div class="sh-t" id="shT">Anket</div>
+    <div class="sh-s" id="shS"></div>
+    <div class="qr" id="qr"><div class="sk"></div></div>
+    <div class="linkrow"><span id="shLink">Link hazırlanıyor…</span>
+      <button class="btn sec sm" onclick="copyLink()">Kopyala</button></div>
+    <div class="acts">
+      <button class="btn pri wide" id="waBtn" onclick="sendWa()">
+        <span class="wa"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.4 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg></span>
+        <span id="waTxt">WhatsApp ile gönder</span></button>
+      <button class="btn sec" onclick="shareLink()">Paylaş</button>
+      <button class="btn sec" onclick="closeSheet()">Kapat</button>
+    </div>
+    <div class="sh-note" id="shNote"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+<script>
+// ═══ Yapılandırma ═══════════════════════════════════════════════════════════
+const API = 'https://script.google.com/macros/s/AKfycbzCfdhoKPMPsHNMX0NQk2hJE6_IZu7Tc42-ft1md5IVw5xLE8yF7_E2CM1DLHT5TNGPkA/exec';
+const PIN_KEY = 'prom_hip_pin';
+const BASE = location.href.split(/[?#]/)[0].replace(/[^\/]*$/, '');
+const KISA = BASE + 'q/';
+
+// Takip takvimi — tabloda "12. Ay" adıyla durur, ekranda "1. yıl"
+const FU = [
+  { k: 'Pre-op', code: 'preop', ad: 'Ameliyat öncesi', kisa: 'Pre', off: 0,   msg: 'kalça artroskopisi öncesi değerlendirmeniz' },
+  { k: '3. Ay',  code: '3m',    ad: '3. ay',           kisa: '3A',  off: 90,  msg: 'kalça artroskopiniz sonrası 3. ay kontrolünüz' },
+  { k: '6. Ay',  code: '6m',    ad: '6. ay',           kisa: '6A',  off: 180, msg: 'kalça artroskopiniz sonrası 6. ay kontrolünüz' },
+  { k: '12. Ay', code: '12m',   ad: '1. yıl',          kisa: '1Y',  off: 365, msg: 'kalça artroskopiniz sonrası 1. yıl kontrolünüz' },
+];
+const PROCS = [['Debridman', 'Debridman'], ['Onarım (Repair)', 'Onarım'], ['Rekonstrüksiyon', 'Rekonstr.']];
+const ANCHOR = {
+  knotless: { label: 'Knotless', color: '#1f5cff' },
+  knotted:  { label: 'Düğümlü',  color: '#16161a' },
+};
+
+// ═══ Yardımcılar ════════════════════════════════════════════════════════════
+const el = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const txt = v => (v === null || v === undefined) ? '' : String(v).trim();
+const num = v => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(String(v).replace(',', '.'));
+  return isNaN(n) ? null : n;
+};
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function dayStr(v) {
+  if (!v) return '';
+  const s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  const d = new Date(s);                       // Sheets tarihi UTC döner → yerel gün
+  return isNaN(d) ? '' : ymd(d);
+}
+const AYLAR = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+function fmtD(s) { if (!s) return '—'; const [y, m, d] = s.split('-'); return `${+d} ${AYLAR[+m - 1]} ${y}`; }
+function addDays(s, n) { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); }
+function diffDays(s) { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(s + 'T00:00:00') - t) / 86400000); }
+const buz = () => { try { navigator.vibrate && navigator.vibrate(6); } catch (e) {} };
+
+function toast(msg, bad) {
+  const t = el('toast');
+  t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(t._t); t._t = setTimeout(() => t.className = 'toast', 2600);
+}
+
+// Apps Script ucu ara sıra HTML hata sayfası döner — birkaç kez dene
+async function api(params, tries) {
+  const q = new URLSearchParams(Object.assign({ pin: localStorage.getItem(PIN_KEY) || '' }, params));
+  let son;
+  for (let i = 0; i < (tries || 4); i++) {
+    try {
+      const j = await (await fetch(API + '?' + q.toString())).json();
+      if (j && j.status === 'unauthorized') throw new Error('PIN');
+      return j;
+    } catch (e) {
+      son = e;
+      if (e.message === 'PIN') throw e;
+      await new Promise(r => setTimeout(r, 600 + i * 500));
+    }
+  }
+  throw son;
+}
+
+// ═══ Labrum saati ═══════════════════════════════════════════════════════════
+// 24 yarım saatlik dilim; 0 = 12:00–12:30, saat yönünde. 12 süperior, 3 anterior.
+function tLabel(i) { i = ((i % 24) + 24) % 24; const h = Math.floor(i / 2) % 12; return (h === 0 ? 12 : h) + (i % 2 ? ':30' : ':00'); }
+function parseT(v) {
+  const s = txt(v);
+  if (!s) return null;
+  if (/^1899-12-3/.test(s)) { const d = new Date(s); return (d.getHours() % 12) * 2 + (d.getMinutes() >= 30 ? 1 : 0); }
+  const m = s.match(/^(\d{1,2}):(\d{2})/);
+  return m ? (Number(m[1]) % 12) * 2 + (Number(m[2]) >= 30 ? 1 : 0) : null;
+}
+const arcHours = (a, b) => (((b - a + 24) % 24) + 1) / 2;
+const arcText = (a, b) => tLabel(a) + ' – ' + tLabel(b + 1);
+function parseAnchors(v) {
+  return txt(v) ? txt(v).split('|').map(x => {
+    const m = x.trim().match(/^(\d{1,2}:\d{2})\s+(\S+)/);
+    if (!m) return null;
+    const i = parseT(m[1]);
+    return i === null ? null : { i: i, t: /üğüm|ugum|knot(?!less)/i.test(m[2]) ? 'knotted' : 'knotless' };
+  }).filter(Boolean) : [];
+}
+function polar(r, deg) { const a = (deg - 90) * Math.PI / 180; return [200 + r * Math.cos(a), 200 + r * Math.sin(a)]; }
+function segPath(i, r1, r2) {
+  const [x1, y1] = polar(r2, i * 15), [x2, y2] = polar(r2, (i + 1) * 15);
+  const [x3, y3] = polar(r1, (i + 1) * 15), [x4, y4] = polar(r1, i * 15);
+  return `M${x1.toFixed(1)},${y1.toFixed(1)} A${r2},${r2} 0 0 1 ${x2.toFixed(1)},${y2.toFixed(1)} L${x3.toFixed(1)},${y3.toFixed(1)} A${r1},${r1} 0 0 0 ${x4.toFixed(1)},${y4.toFixed(1)} Z`;
+}
+function bandArc(r, a, b) {
+  const span = ((b - a + 24) % 24) + 1, a1 = a * 15, a2 = a1 + span * 15;
+  const [x1, y1] = polar(r, a1), [x2, y2] = polar(r, a2 - 0.01);
+  return { d: `M${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${span * 15 > 180 ? 1 : 0} 1 ${x2.toFixed(1)},${y2.toFixed(1)}`,
+           len: 2 * Math.PI * r * span * 15 / 360 };
+}
+let CU = 0;
+// o: { a, b, anchors, interactive, mode, mini, animBand, newAnchor, side }
+function clockSVG(o) {
+  const mini = !!o.mini;
+  const r1 = mini ? 104 : 112, r2 = mini ? 184 : 156, rm = (r1 + r2) / 2, w = r2 - r1;
+  const u = 'k' + (++CU);
+  const A = o.anchors || [];
+  let s = `<defs>
+    <linearGradient id="${u}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b87"/><stop offset="1" stop-color="#ff2d55"/></linearGradient>
+    <radialGradient id="${u}c" cx=".5" cy=".38" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f2f4"/></radialGradient>
+  </defs>`;
+  if (!mini) s += `<circle cx="200" cy="200" r="${r1 - 10}" fill="url(#${u}c)" stroke="rgba(11,11,12,.06)"/>
+    <circle cx="200" cy="200" r="${(r1 - 10) * .56}" fill="none" stroke="rgba(11,11,12,.08)" stroke-dasharray="3 7"/>`;
+  s += `<circle cx="200" cy="200" r="${rm}" fill="none" stroke="${mini ? '#ececee' : '#eff0f3'}" stroke-width="${w}"/>`;
+  if (!mini) s += `<circle cx="200" cy="200" r="${r2}" fill="none" stroke="rgba(11,11,12,.10)"/>
+    <circle cx="200" cy="200" r="${r1}" fill="none" stroke="rgba(11,11,12,.10)"/>`;
+  if (o.a !== null && o.a !== undefined) {
+    const b = (o.b === null || o.b === undefined) ? o.a : o.b;
+    const arc = bandArc(rm, o.a, b);
+    s += `<path class="band${o.animBand ? ' anim' : ''}${(o.b === null || o.b === undefined) ? ' half' : ''}" d="${arc.d}" fill="none"
+      stroke="url(#${u}t)" stroke-width="${w}" stroke-dasharray="${arc.len.toFixed(1)}" style="--len:${arc.len.toFixed(1)}" pointer-events="none"/>`;
+  }
+  for (let i = 0; i < 24; i++) {
+    if (mini && i % 6) continue;
+    const [ax, ay] = polar(r1, i * 15), [bx, by] = polar(r2, i * 15);
+    const major = i % 2 === 0;
+    s += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"
+      stroke="rgba(11,11,12,${mini ? .14 : major ? .17 : .07})" stroke-width="${mini ? 6 : major ? 1.3 : .8}" pointer-events="none"/>`;
+  }
+  const am = o.interactive && o.mode === 'anchor';
+  if (am) for (let i = 0; i < 24; i++) {
+    if (A.some(a => a.i === i)) continue;
+    const [gx, gy] = polar(rm, i * 15);
+    s += `<circle cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="3.2" fill="#9ea1a8" opacity=".5" pointer-events="none"/>`;
+  }
+  if (o.interactive && !am) for (let i = 0; i < 24; i++)
+    s += `<path class="hit" d="${segPath(i, r1 - 8, r2 + 8)}" onclick="segTap(${i})"><title>${tLabel(i)} – ${tLabel(i + 1)}</title></path>`;
+  if (am) for (let i = 0; i < 24; i++) {
+    const [hx, hy] = polar(rm, i * 15);
+    s += `<circle class="ahit" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="17" onclick="ancTap(${i})"><title>Ankor · ${tLabel(i)}</title></circle>`;
+  }
+  A.forEach(an => {
+    const [x, y] = polar(rm, an.i * 15), rr = mini ? 13 : 9.5, meta = ANCHOR[an.t] || ANCHOR.knotless;
+    const inner = an.t === 'knotted'
+      ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(rr * .46).toFixed(1)}" fill="none" stroke="#fff" stroke-width="${(rr * .3).toFixed(1)}"/>`
+      : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(rr * .32).toFixed(1)}" fill="#fff"/>`;
+    s += `<g class="anc${o.newAnchor === an.i ? ' new' : ''}"${o.interactive ? ` onclick="ancTap(${an.i})"` : ''}>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(rr * 1.45).toFixed(1)}" fill="#fff"/>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${meta.color}"/>${inner}</g>`;
+  });
+  if (!mini) {
+    for (let h = 0; h < 12; h++) {
+      const [x, y] = polar(r2 + 24, h * 30), q = h % 3 === 0;
+      s += `<text x="${x.toFixed(1)}" y="${(y + 5.5).toFixed(1)}" text-anchor="middle" font-family="Geist, -apple-system, sans-serif"
+        font-size="${q ? 17 : 14}" font-weight="${q ? 650 : 500}" fill="${q ? '#0b0b0c' : '#a3a6ad'}" pointer-events="none">${h === 0 ? 12 : h}</text>`;
+    }
+    const t = (v, x, y, sz, c, wt, ls) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Geist, -apple-system, sans-serif" font-size="${sz}"
+      fill="${c}" font-weight="${wt}" letter-spacing="${ls}" pointer-events="none">${v}</text>`;
+    s += t('SÜPERİOR', 200, 132, 9.5, '#a3a6ad', 600, 1.8) + t('İNFERİOR', 200, 278, 9.5, '#a3a6ad', 600, 1.8)
+       + t('ANT', 268, 204, 9.5, '#a3a6ad', 600, 1.8) + t('POST', 132, 204, 9.5, '#a3a6ad', 600, 1.8)
+       + t(o.side ? esc(o.side) + ' kalça' : 'Asetabulum', 200, 199, 15, '#2b2b30', 620, -.2)
+       + t('labrum saati', 200, 217, 11, '#9ea1a8', 500, .2);
+  }
+  return s;
+}
+
+// ═══ Sınıflamalar — etiketler dashboard ile birebir (tablo tutarlı kalsın) ══
+function ceCls(v) {
+  if (v === null) return null;
+  if (v < 20) return { t: 'Displazi', c: 'rose' };
+  if (v <= 25) return { t: 'Borderline displazi', c: 'amber' };
+  if (v <= 40) return { t: 'Normal örtünme', c: 'blue' };
+  return { t: 'Overcoverage (pincer)', c: 'amber' };
+}
+function alCls(v) {
+  if (v === null) return null;
+  if (v <= 55) return { t: 'Normal', c: 'blue' };
+  if (v <= 60) return { t: 'Sınırda', c: 'amber' };
+  return { t: 'CAM morfolojisi', c: 'rose' };
+}
+function concord(pre, intra) {
+  if (!pre || !intra) return null;
+  if (pre === 'Var' && intra === 'Var') return { t: 'MR ile uyumlu (var)', c: 'amber' };
+  if (pre === 'Yok' && intra === 'Yok') return { t: 'MR ile uyumlu (yok)', c: 'blue' };
+  if (pre !== 'Var' && intra === 'Var') return { t: 'MR\'da görülmedi — intra-op saptandı', c: 'rose' };
+  if (pre === 'Var' && intra === 'Yok') return { t: 'MR pozitif — intra-op yok', c: 'amber' };
+  return null;
+}
+const GAUGES = {
+  ce:    { min: 0,  max: 60, step: 0.5, cut: [20, 25, 40], tints: ['#ffd9e1', '#ffe9c4', '#dce7ff', '#ffe9c4'], cls: ceCls },
+  alpha: { min: 30, max: 90, step: 0.5, cut: [55, 60],     tints: ['#dce7ff', '#ffe9c4', '#ffd9e1'],            cls: alCls },
+};
+const GC = { rose: '#ff2d55', amber: '#e08a00', blue: '#1f5cff' };
+
+// ═══ Veri ═══════════════════════════════════════════════════════════════════
+let CASES = [], LOADED = false, LOADING = false;
+
+function build(ops, proms) {
+  const by = new Map();
+  (ops || []).slice(1).forEach(r => {
+    const id = txt(r[1]), key = (id || txt(r[2])).toUpperCase();
+    if (!key) return;
+    const a = parseT(r[15]), be = parseT(r[16]);
+    by.set(key, {
+      key, id, name: txt(r[2]), age: num(r[3]), side: txt(r[4]), surgery: dayStr(r[5]),
+      ce: num(r[6]), alpha: num(r[8]), fai: txt(r[10]), clbPre: txt(r[11]),
+      traction: num(r[12]), clbIntra: txt(r[13]),
+      a: a, b: (a === null || be === null) ? null : (be - 1 + 24) % 24,
+      anchors: parseAnchors(r[19]), proc: txt(r[22]), notes: txt(r[23]), phone: txt(r[24]),
+      op: true, fu: {},
+    });
+  });
+  // Cerrahi kaydı olmadan anket dolduran hasta da görünsün — veri kaybolmasın
+  (proms || []).slice(1).forEach(r => {
+    const id = txt(r[3]), key = (id || txt(r[4])).toUpperCase();
+    if (!key) return;
+    if (!by.has(key)) by.set(key, { key, id, name: txt(r[4]), age: null, side: /sol/i.test(txt(r[8])) ? 'Sol' : (txt(r[8]) ? 'Sağ' : ''),
+      surgery: dayStr(r[6]), ce: null, alpha: null, fai: '', clbPre: '', traction: null, clbIntra: '', a: null, b: null,
+      anchors: [], proc: '', notes: '', phone: '', op: false, fu: {} });
+    const seg = txt(r[9]);
+    if (!seg) return;
+    by.get(key).fu[seg] = { date: dayStr(r[1]), vas: num(r[10]), ihot: num(r[11]), mhhs: num(r[12]),
+      hosAdl: num(r[13]), hosSp: num(r[14]), rsi: num(r[15]), pcs: num(r[16]), mcs: num(r[17]) };
+  });
+  CASES = [...by.values()].sort((x, y) => (y.surgery || '9999').localeCompare(x.surgery || '9999'));
+}
+
+async function load(sessiz) {
+  if (LOADING) return;
+  LOADING = true;
+  const rb = el('refBtn'); if (rb) rb.classList.add('spin');
+  try {
+    const j = await api({ action: 'hipCases' });
+    build(j.ops, j.proms);
+    LOADED = true;
+    route();
+    if (!sessiz) toast('Güncellendi');
+  } catch (e) {
+    if (e.message === 'PIN') return lockOut();
+    toast('Bağlanılamadı — tekrar deneyin', true);
+  } finally {
+    LOADING = false;
+    const rb2 = el('refBtn'); if (rb2) rb2.classList.remove('spin');
+  }
+}
+
+function fuState(p, f) {
+  if (p.fu[f.k]) return { s: 'done', note: 'Dolduruldu · ' + fmtD(p.fu[f.k].date) };
+  if (!p.surgery) return f.off === 0 ? { s: 'open', note: 'Gönderilebilir' } : { s: 'nodate', note: 'Ameliyat tarihi girilmedi' };
+  if (f.off === 0) {
+    const d = diffDays(p.surgery);
+    return d >= 0 ? { s: 'soon', note: d === 0 ? 'Ameliyat bugün' : `Ameliyata ${d} gün` } : { s: 'missed', note: 'Alınmadı' };
+  }
+  const t = addDays(p.surgery, f.off), d = diffDays(t);
+  if (d > 14)  return { s: 'upcoming', note: fmtD(t) };
+  if (d >= 0)  return { s: 'soon', note: d === 0 ? 'Bugün' : `${d} gün kaldı · ${fmtD(t)}` };
+  if (d >= -30) return { s: 'open', note: `${-d} gün geçti · ${fmtD(t)}` };
+  return { s: 'late', note: `${-d} gün gecikti` };
+}
+function nextAction(p) {
+  const st = FU.map(f => ({ f, st: fuState(p, f) }));
+  const act = st.find(x => ['soon', 'open', 'late'].includes(x.st.s));
+  if (act) return { cls: act.st.s === 'late' ? 'alert' : 'live', t: `${act.f.ad} · ${act.st.note}` };
+  if (st.every(x => ['done', 'missed'].includes(x.st.s))) return { cls: 'ok', t: 'Takip tamamlandı' };
+  const up = st.find(x => x.st.s === 'upcoming');
+  if (up) return { cls: 'mute', t: `Sıradaki: ${up.f.ad} · ${up.st.note}` };
+  return { cls: 'mute', t: 'Ameliyat tarihi bekleniyor' };
+}
+
+// ═══ Kilit ══════════════════════════════════════════════════════════════════
+let UNLOCKED = false;
+el('pin').addEventListener('input', e => { if (e.target.value.length >= 4) tryPin(); });
+el('pin').addEventListener('keydown', e => { if (e.key === 'Enter') tryPin(); });
+let pinBusy = false;
+async function tryPin() {
+  const v = el('pin').value.trim();
+  if (v.length < 4 || pinBusy) return;
+  pinBusy = true;
+  el('pinErr').textContent = 'Kontrol ediliyor…';
+  localStorage.setItem(PIN_KEY, v);
+  try {
+    const j = await api({ action: 'hipCases' }, 2);
+    build(j.ops, j.proms);
+    LOADED = true; UNLOCKED = true;
+    el('lock').hidden = true; el('app').hidden = false;
+    route();
+  } catch (e) {
+    localStorage.removeItem(PIN_KEY);
+    el('pin').value = '';
+    el('pinErr').textContent = e.message === 'PIN' ? 'Kod hatalı.' : 'Bağlanılamadı, tekrar deneyin.';
+  } finally { pinBusy = false; }
+}
+function lockOut() {
+  UNLOCKED = false;
+  localStorage.removeItem(PIN_KEY);
+  el('app').hidden = true; el('lock').hidden = false;
+  el('pinErr').textContent = 'Oturum kapandı, kodu yeniden girin.';
+  el('pin').value = ''; el('pin').focus();
+}
+
+// ═══ Yönlendirme ════════════════════════════════════════════════════════════
+let VIEW = '', listScroll = 0, DIRTY = false;
+window.addEventListener('hashchange', route);
+window.addEventListener('scroll', () => el('top') && el('top').classList.toggle('line', scrollY > 8), { passive: true });
+function go(h) { location.hash = h; }
+function find(k) { return CASES.find(c => c.key === k); }
+function route() {
+  if (!UNLOCKED) return;
+  if (VIEW === 'list') listScroll = scrollY;
+  const [v, k] = location.hash.replace(/^#\/?/, '').split('/');
+  const key = k ? decodeURIComponent(k) : '';
+  closeSheet(true);
+  if (v === 'yeni') return renderEdit(null);
+  if (v === 'duzenle' && find(key)) return renderEdit(find(key));
+  if (v === 'vaka' && find(key)) return renderCase(find(key));
+  renderList();
+}
+function setTop(html) { el('topIn').innerHTML = html; }
+const IC = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  ref: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h12M12 6l6 6-6 6"/></svg>',
+  mark: '<svg viewBox="0 0 120 120" width="22" height="22"><circle cx="60" cy="60" r="44" fill="none" stroke="#e2e3e7" stroke-width="16"/><circle cx="60" cy="60" r="44" fill="none" stroke="#ff2d55" stroke-width="16" stroke-dasharray="80 300" stroke-linecap="round" transform="rotate(-90 60 60)"/><circle cx="60" cy="16" r="7" fill="#1f5cff"/></svg>',
+};
+
+// ═══ Liste ══════════════════════════════════════════════════════════════════
+let FILTER = 'all', QUERY = '';
+function renderList() {
+  VIEW = 'list'; DIRTY = false;
+  setTop(`<div class="brand">${IC.mark}Kalça</div><div class="sp"></div>
+    <button class="ib" id="refBtn" onclick="load()" aria-label="Yenile">${IC.ref}</button>`);
+  const now = new Date(), ay = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const states = CASES.map(p => FU.map(f => fuState(p, f).s));
+  const bekleyen = states.filter(s => s.some(x => x === 'soon' || x === 'open')).length;
+  const geciken = states.filter(s => s.includes('late')).length;
+  const buAy = CASES.filter(p => (p.surgery || '').startsWith(ay)).length;
+  el('main').innerHTML = `
+    <section class="hero enter">
+      <div class="eyebrow">Hip Arthroscopy Registry</div>
+      <h1 class="h1">Kalça<br><span class="silver">artroskopisi</span></h1>
+      <p class="lede">Ameliyat kaydı, labrum haritası ve takip anketleri tek yerde.</p>
+    </section>
+    <div class="stats">
+      <div class="stat card enter" style="animation-delay:40ms"><b data-n="${CASES.length}">0</b><span>Vaka</span></div>
+      <div class="stat card enter" style="animation-delay:80ms"><b data-n="${buAy}">0</b><span>Bu ay ameliyat</span></div>
+      <div class="stat card live enter" style="animation-delay:120ms"><b data-n="${bekleyen}">0</b><span>Anket zamanı</span></div>
+      <div class="stat card ${geciken ? 'alert' : ''} enter" style="animation-delay:160ms"><b data-n="${geciken}">0</b><span>Geciken</span></div>
+    </div>
+    <div class="tools enter" style="animation-delay:180ms">
+      <label class="search">${IC.search}<input id="q" type="search" placeholder="Ad veya protokol no" value="${esc(QUERY)}" autocomplete="off"></label>
+    </div>
+    <div class="filters enter" style="animation-delay:200ms">${segHTML('filter', [['all', 'Tümü'], ['wait', 'Anket zamanı'], ['late', 'Geciken']], FILTER)}</div>
+    <div id="list"></div>
+    <div class="pad-b"></div>
+    <button class="btn pri fab" onclick="go('yeni')"><span class="plus">${IC.plus}</span>Yeni vaka</button>`;
+  el('q').addEventListener('input', e => { QUERY = e.target.value; drawList(); });
+  countUp();
+  drawList();
+  requestAnimationFrame(() => window.scrollTo(0, listScroll));
+}
+function countUp() {
+  document.querySelectorAll('.stat b[data-n]').forEach(b => {
+    const to = Number(b.dataset.n), t0 = performance.now(), dur = 700;
+    if (!to) { b.textContent = '0'; return; }
+    const step = t => {
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      b.textContent = Math.round(to * e);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+function drawList() {
+  const box = el('list');
+  if (!box) return;
+  if (!LOADED) { box.innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>'; return; }
+  const q = QUERY.trim().toLocaleLowerCase('tr');
+  const rows = CASES.filter(p => {
+    if (q && !(p.name.toLocaleLowerCase('tr').includes(q) || p.id.toLowerCase().includes(q))) return false;
+    const s = FU.map(f => fuState(p, f).s);
+    if (FILTER === 'wait') return s.some(x => x === 'soon' || x === 'open');
+    if (FILTER === 'late') return s.includes('late');
+    return true;
+  });
+  if (!CASES.length) {
+    box.innerHTML = `<div class="empty enter"><svg viewBox="0 0 400 400">${clockSVG({ a: 22, b: 3, anchors: [{ i: 0, t: 'knotless' }, { i: 2, t: 'knotless' }], mini: true })}</svg>
+      <b>İlk vakayı ekleyin</b>Ameliyattan önce açarsanız ameliyat öncesi anketi hemen gönderebilirsiniz.</div>`;
+    return;
+  }
+  if (!rows.length) { box.innerHTML = '<div class="empty">Bu filtrede vaka yok.</div>'; return; }
+  box.innerHTML = rows.map((p, i) => {
+    const nx = nextAction(p);
+    return `<div class="case card" style="--d:${Math.min(i, 12) * 35}ms" onclick="go('vaka/${encodeURIComponent(p.key)}')">
+      <svg class="mini" viewBox="0 0 400 400">${clockSVG({ a: p.a, b: p.b, anchors: p.anchors, mini: true })}</svg>
+      <div style="min-width:0">
+        <div class="case-n">${esc(p.name || 'İsimsiz')}</div>
+        <div class="case-m">${esc(p.id || '—')} · ${esc(p.side || '—')} · ${fmtD(p.surgery)}</div>
+        <div class="case-x ${nx.cls}">${esc(nx.t)}</div>
+      </div>
+      <div class="tl">${FU.map(f => `<div><i class="${fuState(p, f).s}"></i><small>${f.kisa}</small></div>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══ Segment denetimi ═══════════════════════════════════════════════════════
+// Yeniden çizmeden yerinde güncellenir; kaydırıcı yay eğrisiyle kayar.
+function segHTML(name, opts, val, clearable) {
+  const i = opts.findIndex(o => o[0] === val);
+  return `<div class="seg" data-name="${name}"${clearable ? ' data-clear' : ''} style="--n:${opts.length};--i:${Math.max(i, 0)}"${i < 0 ? ' data-empty' : ''}>
+    ${opts.map((o, k) => `<button type="button" class="${k === i ? 'on' : ''}" data-v="${esc(o[0])}">${esc(o[1])}</button>`).join('')}</div>`;
+}
+function segSet(seg, v) {
+  const bs = [...seg.querySelectorAll('button')], i = bs.findIndex(b => b.dataset.v === v);
+  bs.forEach((b, k) => b.classList.toggle('on', k === i));
+  if (i < 0) seg.setAttribute('data-empty', ''); else { seg.removeAttribute('data-empty'); seg.style.setProperty('--i', i); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.seg button');
+  if (!b) return;
+  const seg = b.parentElement, name = seg.dataset.name;
+  let v = b.dataset.v;
+  if (b.classList.contains('on') && seg.hasAttribute('data-clear')) v = '';
+  segSet(seg, v); buz();
+  if (name === 'filter') { FILTER = v || 'all'; drawList(); return; }
+  if (name === 'mode') { MODE = v; drawClock(); return; }
+  if (name === 'atype') { ATYPE = v; drawClock(); return; }
+  if (name.startsWith('f:')) {
+    cur[name.slice(2)] = v; DIRTY = true;
+    if (name === 'f:side') drawClock();
+    if (name === 'f:clbPre' || name === 'f:clbIntra') drawConcord();
+  }
+});
+
+// ═══ Düzenleyici ════════════════════════════════════════════════════════════
+let cur = null, isNew = true, MODE = 'tear', ATYPE = 'knotless', lastBand = '', newAnc = null;
+const blank = () => ({ key: '', id: '', name: '', age: null, side: '', surgery: '', phone: '', ce: null, alpha: null, fai: '', clbPre: '',
+  traction: null, clbIntra: '', proc: '', notes: '', a: null, b: null, anchors: [] });
+
+function renderEdit(p) {
+  VIEW = 'edit'; DIRTY = false;
+  isNew = !p;
+  cur = p ? JSON.parse(JSON.stringify(p)) : blank();
+  MODE = 'tear'; ATYPE = 'knotless'; lastBand = ''; newAnc = null;
+  setTop(`<button class="ib" onclick="leaveEdit()" aria-label="Geri">${IC.back}</button>
+    <div class="top-t">${isNew ? 'Yeni vaka' : esc(cur.name)}</div>`);
+  const f = (key, label, attrs, req) => `<div class="field"><label for="f_${key}">${label}${req ? ' <em>*</em>' : ''}</label>
+    <input class="inp" id="f_${key}" data-k="${key}" value="${esc(cur[key] == null ? '' : cur[key])}" ${attrs || ''}></div>`;
+  el('main').innerHTML = `
+    <nav class="pills" id="pills">
+      <button class="pill on" data-to="s1">Hasta</button><button class="pill" data-to="s2">Görüntüleme</button>
+      <button class="pill" data-to="s3">Artroskopi</button><button class="pill" data-to="s4">Labrum</button><button class="pill" data-to="s5">Not</button>
+    </nav>
+
+    <section class="sec card enter" id="s1">
+      <div class="sec-h"><span class="sec-n">01</span><span class="sec-t">Hasta</span><span class="sec-s">Ameliyattan önce açılabilir</span></div>
+      ${f('id', 'Protokol no', `inputmode="numeric" autocomplete="off" placeholder="örn. 42303676"${isNew ? '' : ' readonly'}`, true)}
+      ${isNew ? '' : '<div class="note" style="margin:-6px 2px 14px">Protokol no vakanın anahtarıdır, sonradan değişmez.</div>'}
+      ${f('name', 'Ad soyad', 'autocomplete="off" autocapitalize="words" placeholder="Ad Soyad"', true)}
+      <div class="row2">
+        ${f('age', 'Yaş', 'inputmode="numeric" placeholder="34"')}
+        ${f('surgery', 'Ameliyat tarihi', 'type="date"')}
+      </div>
+      <div class="field"><span class="lbl">Taraf <em>*</em></span>${segHTML('f:side', [['Sağ', 'Sağ kalça'], ['Sol', 'Sol kalça']], cur.side)}</div>
+      ${f('phone', 'Telefon', 'type="tel" inputmode="tel" autocomplete="off" placeholder="0532 000 00 00"')}
+      <div class="note" style="margin-top:-6px">Takip anketleri WhatsApp ile bu numaraya gider.</div>
+    </section>
+
+    <section class="sec card enter" id="s2" style="animation-delay:60ms">
+      <div class="sec-h"><span class="sec-n">02</span><span class="sec-t">Görüntüleme</span><span class="sec-s">Radyografi · MR</span></div>
+      ${gaugeHTML('ce', 'Lateral CE açısı')}
+      <div class="divider"></div>
+      ${gaugeHTML('alpha', 'Dunn alfa açısı')}
+      <div class="divider"></div>
+      <div class="field"><span class="lbl">FAI tipi</span>${segHTML('f:fai', [['CAM', 'CAM'], ['Pincer', 'Pincer'], ['Mixed', 'Mixed'], ['Yok', 'Yok']], cur.fai, true)}</div>
+      <div class="field" style="margin-bottom:0"><span class="lbl">Kondrolabral breakdown — MR</span>${segHTML('f:clbPre', [['Var', 'Var'], ['Yok', 'Yok'], ['Şüpheli', 'Şüpheli']], cur.clbPre, true)}</div>
+    </section>
+
+    <section class="sec card enter" id="s3" style="animation-delay:120ms">
+      <div class="sec-h"><span class="sec-n">03</span><span class="sec-t">Artroskopi</span><span class="sec-s">İntra-op bulgular</span></div>
+      <div class="field"><span class="lbl">Traksiyon süresi</span>
+        <div class="stepper"><button type="button" onclick="trac(-5)" aria-label="5 dakika azalt">−</button>
+          <div class="sv"><input id="f_traction" inputmode="numeric" placeholder="—" value="${cur.traction == null ? '' : cur.traction}"><small>dk</small></div>
+          <button type="button" onclick="trac(5)" aria-label="5 dakika artır">+</button></div>
+        <div class="note" id="tracNote"></div></div>
+      <div class="field"><span class="lbl">Kondrolabral breakdown — artroskopik</span>${segHTML('f:clbIntra', [['Var', 'Var'], ['Yok', 'Yok']], cur.clbIntra, true)}
+        <div style="margin-top:10px;min-height:30px" id="concord"></div></div>
+      <div class="field" style="margin-bottom:0"><span class="lbl">Labrum işlemi</span>${segHTML('f:proc', PROCS, cur.proc, true)}</div>
+    </section>
+
+    <section class="clock-card card enter" id="s4" style="animation-delay:180ms">
+      <div class="sec-h" style="margin-bottom:14px;position:relative"><span class="sec-n">04</span><span class="sec-t">Labrum haritası</span>
+        <button class="tb" style="margin-left:auto" onclick="clearClock()">Sıfırla</button></div>
+      <div class="clock-tools">${segHTML('mode', [['tear', 'Yırtık'], ['anchor', 'Ankor']], MODE)}</div>
+      <div class="clock-types" id="atypes">${segHTML('atype', [['knotless', 'Knotless'], ['knotted', 'Düğümlü']], ATYPE)}</div>
+      <div class="clock-wrap"><svg id="clock" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="readout" id="readout"></div>
+      <div class="hint" id="hint"></div>
+    </section>
+
+    <section class="sec card enter" id="s5" style="animation-delay:220ms">
+      <div class="sec-h"><span class="sec-n">05</span><span class="sec-t">Not</span></div>
+      <textarea class="inp" id="f_notes" data-k="notes" placeholder="Kondral lezyon, kapsül yönetimi, ek işlem…">${esc(cur.notes)}</textarea>
+    </section>
+    <div class="pad-b"></div>
+
+    <div class="bar"><div class="bar-in">
+      <button class="btn sec" style="flex:0 0 auto" onclick="leaveEdit()">Vazgeç</button>
+      <button class="btn pri" id="saveBtn" onclick="save()">${IC.check}<span>Kaydet</span></button>
+    </div></div>`;
+
+  document.querySelectorAll('#main input.inp[data-k], #main textarea[data-k]').forEach(i => i.addEventListener('input', () => {
+    const k = i.dataset.k;
+    cur[k] = k === 'age' ? num(i.value) : i.value;
+    i.classList.remove('err'); DIRTY = true;
+  }));
+  el('f_traction').addEventListener('input', e => { cur.traction = num(e.target.value); DIRTY = true; tracNote(); });
+  Object.keys(GAUGES).forEach(bindGauge);
+  tracNote(); drawConcord(); drawClock();
+  spy();
+  window.scrollTo(0, 0);
+}
+function leaveEdit() {
+  if (DIRTY && !confirm('Kaydedilmemiş değişiklikler silinsin mi?')) return;
+  DIRTY = false;
+  if (!isNew && cur && find(cur.key)) go('vaka/' + encodeURIComponent(cur.key)); else go('');
+}
+// Bölüm hapları: dokununca kayar, kaydırınca etkin bölümü izler
+function spy() {
+  const pills = [...document.querySelectorAll('.pill')];
+  pills.forEach(p => p.onclick = () => el(p.dataset.to).scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    if (!en.isIntersecting) return;
+    pills.forEach(p => p.classList.toggle('on', p.dataset.to === en.target.id));
+    const on = pills.find(p => p.dataset.to === en.target.id);
+    on && on.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }), { rootMargin: '-35% 0px -60% 0px' });
+  ['s1', 's2', 's3', 's4', 's5'].forEach(id => io.observe(el(id)));
+}
+
+// — CE / alfa göstergesi —
+function gaugeHTML(key, label) {
+  const g = GAUGES[key], span = g.max - g.min, edges = [g.min].concat(g.cut, [g.max]);
+  const zones = g.tints.map((c, k) => `<i style="flex:${edges[k + 1] - edges[k]};background:${c}"></i>`).join('');
+  const marks = g.cut.map(c => `<span style="left:${((c - g.min) / span * 100).toFixed(2)}%">${c}°</span>`).join('');
+  return `<div class="gauge" id="g_${key}">
+    <span class="lbl">${label}</span>
+    <div class="g-head"><div class="g-val"><input id="gv_${key}" inputmode="decimal" placeholder="—" aria-label="${label}"><small>°</small></div>
+      <span class="tag mute" id="gt_${key}">Ölçülmedi</span></div>
+    <div class="g-track"><div class="g-zones">${zones}</div>
+      <input class="g-range" id="gr_${key}" type="range" min="${g.min}" max="${g.max}" step="${g.step}" aria-label="${label} kaydırıcı"></div>
+    <div class="g-scale">${marks}</div></div>`;
+}
+function bindGauge(key) {
+  const g = GAUGES[key], box = el('g_' + key), inp = el('gv_' + key), rng = el('gr_' + key);
+  const paint = () => {
+    const v = cur[key], c = g.cls(v), tag = el('gt_' + key);
+    box.classList.toggle('unset', v === null);
+    tag.className = 'tag ' + (c ? c.c : 'mute');
+    tag.textContent = c ? c.t : 'Ölçülmedi';
+    rng.style.setProperty('--gc', c ? GC[c.c] : '');
+  };
+  if (cur[key] !== null) { inp.value = cur[key]; rng.value = cur[key]; } else rng.value = (g.min + g.max) / 2;
+  rng.addEventListener('input', () => { cur[key] = Number(rng.value); inp.value = cur[key]; DIRTY = true; paint(); });
+  inp.addEventListener('input', () => {
+    const v = num(inp.value);
+    cur[key] = v; DIRTY = true;
+    if (v !== null) rng.value = Math.min(g.max, Math.max(g.min, v));
+    paint();
+  });
+  paint();
+}
+function trac(d) {
+  cur.traction = Math.max(0, (cur.traction == null ? 40 : cur.traction) + d);
+  el('f_traction').value = cur.traction; DIRTY = true; buz(); tracNote();
+}
+function tracNote() {
+  const v = cur.traction, n = el('tracNote');
+  n.innerHTML = v !== null && v > 120 ? '<span class="tag amber">120 dk üzeri — nöropraksi riski artar</span>' : '';
+}
+function drawConcord() {
+  const c = concord(cur.clbPre, cur.clbIntra), box = el('concord');
+  box.innerHTML = c ? `<span class="tag ${c.c}">${esc(c.t)}</span>` : (cur.clbIntra ? '' : '<span class="note">MR ile uyum, iki değer de girilince hesaplanır.</span>');
+}
+
+// — Labrum saati etkileşimi —
+function drawClock() {
+  const svg = el('clock');
+  if (!svg) return;
+  const bk = cur.a + '-' + cur.b;
+  svg.innerHTML = clockSVG({ a: cur.a, b: cur.b, anchors: cur.anchors, interactive: true, mode: MODE,
+    animBand: bk !== lastBand && cur.b !== null, newAnchor: newAnc, side: cur.side });
+  lastBand = bk; newAnc = null;
+  const at = el('atypes');
+  at.style.opacity = MODE === 'anchor' ? 1 : .35;
+  at.style.pointerEvents = MODE === 'anchor' ? '' : 'none';
+  let h = '';
+  if (cur.a !== null && cur.b !== null) h += `<span class="chip"><i style="background:#ff2d55"></i>Yırtık ${arcText(cur.a, cur.b)} · ${arcHours(cur.a, cur.b)} saat</span>`;
+  else if (cur.a !== null) h += `<span class="chip"><i style="background:#ff2d55;opacity:.5"></i>Başlangıç ${tLabel(cur.a)}</span>`;
+  cur.anchors.forEach(a => {
+    const m = ANCHOR[a.t] || ANCHOR.knotless;
+    h += `<span class="chip x" onclick="ancRemove(${a.i})"><i style="background:${m.color}"></i>${tLabel(a.i)} · ${m.label}</span>`;
+  });
+  el('readout').innerHTML = h || '<span class="chip" style="color:var(--mute)">Henüz işaret yok</span>';
+  el('hint').textContent = MODE === 'tear'
+    ? (cur.a === null || cur.b !== null ? 'Yırtığın başladığı dilime dokunun · 12 süperior, 3 anterior' : 'Şimdi bittiği dilime dokunun — saat yönünde')
+    : `Ankorun konduğu çizgiye dokunun · seçili: ${ANCHOR[ATYPE].label} · tekrar dokunmak kaldırır`;
+}
+function segTap(i) {
+  if (cur.a === null || cur.b !== null) { cur.a = i; cur.b = null; } else cur.b = i;
+  DIRTY = true; buz(); drawClock();
+}
+// Boş konum → ekle · aynı tip → kaldır · farklı tip → tipi değiştir
+function ancTap(i) {
+  const k = cur.anchors.findIndex(a => a.i === i);
+  if (k === -1) { cur.anchors.push({ i: i, t: ATYPE }); newAnc = i; }
+  else if (cur.anchors[k].t === ATYPE) cur.anchors.splice(k, 1);
+  else { cur.anchors[k].t = ATYPE; newAnc = i; }
+  cur.anchors.sort((a, b) => a.i - b.i);
+  DIRTY = true; buz(); drawClock();
+}
+function ancRemove(i) { cur.anchors = cur.anchors.filter(a => a.i !== i); DIRTY = true; drawClock(); }
+function clearClock() { cur.a = null; cur.b = null; cur.anchors = []; DIRTY = true; drawClock(); }
+
+// — Kaydet —
+let saving = false;
+async function save() {
+  if (saving) return;
+  cur.id = txt(cur.id); cur.name = txt(cur.name);
+  const bad = [];
+  if (cur.id.length < 4) bad.push(['f_id', 'Protokol no en az 4 karakter olmalı']);
+  if (!cur.name) bad.push(['f_name', 'Ad soyad gerekli']);
+  if (!cur.side) bad.push([null, 'Taraf seçin']);
+  if (cur.a !== null && cur.b === null) bad.push([null, 'Yırtığın bitiş dilimini seçin']);
+  if (bad.length) {
+    bad.forEach(b => b[0] && el(b[0]).classList.add('err'));
+    toast(bad[0][1], true);
+    const first = bad[0][0] ? el(bad[0][0]) : (bad[0][1].startsWith('Yırtık') ? el('s4') : el('s1'));
+    first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  const A = cur.anchors, ce = ceCls(cur.ce), al = alCls(cur.alpha), cc = concord(cur.clbPre, cur.clbIntra);
+  const hasArc = cur.a !== null && cur.b !== null;
+  const payload = {
+    module: 'hipop', timestamp: new Date().toISOString(),
+    patientId: cur.id, patientName: cur.name, age: cur.age, side: cur.side, surgeryDate: cur.surgery, phone: txt(cur.phone),
+    ce: cur.ce, ceClass: ce ? ce.t : '', alpha: cur.alpha, alphaClass: al ? al.t : '', fai: cur.fai, clbPre: cur.clbPre,
+    traction: cur.traction, clbIntra: cur.clbIntra, clbConcord: cc ? cc.t : '',
+    tearStart: hasArc ? tLabel(cur.a) : '', tearEnd: hasArc ? tLabel(cur.b + 1) : '', tearHours: hasArc ? arcHours(cur.a, cur.b) : '',
+    anchorCount: A.length, anchors: A.map(a => tLabel(a.i) + ' ' + (ANCHOR[a.t] || ANCHOR.knotless).label).join(' | '),
+    knotless: A.filter(a => a.t === 'knotless').length, knotted: A.filter(a => a.t === 'knotted').length,
+    proc: cur.proc, notes: txt(cur.notes),
+  };
+  saving = true;
+  const btn = el('saveBtn'); btn.disabled = true; btn.querySelector('span').textContent = 'Kaydediliyor…';
+  try {
+    const j = await api({ action: 'hipOp', data: JSON.stringify(payload) });
+    if (!j || j.status !== 'ok') throw new Error((j && j.message) || 'Kaydedilemedi');
+    const key = cur.id.toUpperCase(), old = find(key);
+    const rec = Object.assign({}, cur, { key, op: true, fu: old ? old.fu : {} });
+    if (old) CASES[CASES.indexOf(old)] = rec; else CASES.unshift(rec);
+    DIRTY = false;
+    toast('Kaydedildi');
+    go('vaka/' + encodeURIComponent(key));
+    setTimeout(() => load(true), 400);
+  } catch (e) {
+    if (e.message === 'PIN') return lockOut();
+    toast(e.message === 'Kaydedilemedi' ? 'Kaydedilemedi, tekrar deneyin' : e.message, true);
+  } finally {
+    saving = false;
+    if (el('saveBtn')) { el('saveBtn').disabled = false; el('saveBtn').querySelector('span').textContent = 'Kaydet'; }
+  }
+}
+
+// ═══ Vaka ═══════════════════════════════════════════════════════════════════
+function renderCase(p) {
+  VIEW = 'case';
+  setTop(`<button class="ib" onclick="go('')" aria-label="Geri">${IC.back}</button><div class="top-t"></div>
+    <button class="tb" onclick="go('duzenle/${encodeURIComponent(p.key)}')">Düzenle</button>`);
+  const ce = ceCls(p.ce), al = alCls(p.alpha), cc = concord(p.clbPre, p.clbIntra);
+  const tags = [
+    ce ? `<span class="tag ${ce.c}">CE ${p.ce}° · ${ce.t}</span>` : '',
+    al ? `<span class="tag ${al.c}">α ${p.alpha}° · ${al.t}</span>` : '',
+    p.fai ? `<span class="tag ink plain">FAI · ${esc(p.fai)}</span>` : '',
+    cc ? `<span class="tag ${cc.c}">${esc(cc.t)}</span>` : '',
+    !p.op ? '<span class="tag amber">Cerrahi kaydı yok</span>' : '',
+  ].join('');
+  const A = p.anchors, hasArc = p.a !== null && p.b !== null;
+  const kn = A.filter(a => a.t === 'knotless').length, kt = A.length - kn;
+  const done = FU.filter(f => p.fu[f.k]).length;
+  el('main').innerHTML = `
+    <section class="c-hero enter">
+      <div class="eyebrow">${esc(p.id || 'Protokol yok')}</div>
+      <h1 class="c-name" style="margin-top:12px">${esc(p.name || 'İsimsiz')}</h1>
+      <div class="c-meta">${esc(p.side ? p.side + ' kalça' : '—')}${p.age ? ' · ' + p.age + ' yaş' : ''} · ${p.surgery ? 'Ameliyat ' + fmtD(p.surgery) : 'Ameliyat tarihi yok'}</div>
+      ${tags ? `<div class="c-tags">${tags}</div>` : ''}
+    </section>
+    <div class="c-grid">
+      <section class="card sumcard enter" style="animation-delay:60ms">
+        <div class="clock-wrap"><svg viewBox="0 0 400 400">${clockSVG({ a: p.a, b: p.b, anchors: A, animBand: true, side: p.side })}</svg></div>
+        <div class="kv"><span>Yırtık</span><b>${hasArc ? arcText(p.a, p.b) + ' · ' + arcHours(p.a, p.b) + ' saat' : 'Girilmedi'}</b></div>
+        <div class="kv"><span>Ankor</span><b>${A.length ? `${A.length} · ${[kn ? kn + ' knotless' : '', kt ? kt + ' düğümlü' : ''].filter(Boolean).join(', ')}` : '—'}</b></div>
+        <div class="kv"><span>Labrum işlemi</span><b>${esc(p.proc || '—')}</b></div>
+        <div class="kv"><span>Traksiyon</span><b>${p.traction != null ? p.traction + ' dk' : '—'}</b></div>
+        ${p.notes ? `<div class="kv"><span>Not</span><b style="font-weight:450">${esc(p.notes)}</b></div>` : ''}
+      </section>
+      <section class="card sumcard enter" style="animation-delay:120ms">
+        <div class="ttl">Takip <small>${done}/4 tamamlandı</small></div>
+        <div class="tline">${FU.map(f => nodeHTML(p, f)).join('')}</div>
+        ${p.phone ? '' : `<div class="note" style="margin-top:8px">Telefon kayıtlı değil — WhatsApp'ta kişi seçmeniz gerekir. <a href="#/duzenle/${encodeURIComponent(p.key)}" style="color:var(--blue)">Ekle</a></div>`}
+      </section>
+      ${chartHTML(p)}
+    </div>
+    <div class="pad-b" style="height:40px"></div>`;
+  window.scrollTo(0, 0);
+}
+function nodeHTML(p, f) {
+  const st = fuState(p, f), r = p.fu[f.k];
+  const sc = r ? [['VAS', r.vas], ['iHOT', r.ihot], ['mHHS', r.mhhs]].filter(x => x[1] !== null)
+    .map(x => `<span class="sc">${x[0]}<b>${x[1]}</b></span>`).join('') : '';
+  const canSend = !r && st.s !== 'nodate';
+  const cls = ['soon', 'open'].includes(st.s) ? 'live' : st.s === 'late' ? 'alert' : '';
+  return `<div class="node">
+    <span class="dot ${st.s}">${st.s === 'done' ? IC.check : ''}</span>
+    <div><div class="node-t">${f.ad}</div><div class="node-s ${cls}">${esc(st.note)}</div></div>
+    <div class="node-r">${sc}${canSend ? `<button class="btn ${['soon', 'open', 'late'].includes(st.s) ? 'blue' : 'sec'} sm" onclick="openSheet('${encodeURIComponent(p.key)}','${f.code}')">Gönder</button>` : ''}</div>
+  </div>`;
+}
+// iHOT-12 ve mHHS eğrisi — en az iki dönem dolunca
+function chartHTML(p) {
+  const pts = FU.map((f, i) => ({ i, f, r: p.fu[f.k] })).filter(x => x.r);
+  if (pts.length < 2) return '';
+  const W = 320, H = 150, L = 28, R = 12, T = 14, B = 26;
+  const X = i => L + i * (W - L - R) / 3, Y = v => T + (100 - v) * (H - T - B) / 100;
+  const line = (key, color) => {
+    const q = pts.filter(x => x.r[key] !== null);
+    if (q.length < 2) return '';
+    const d = q.map((x, k) => (k ? 'L' : 'M') + X(x.i).toFixed(1) + ',' + Y(x.r[key]).toFixed(1)).join(' ');
+    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      q.map(x => `<circle cx="${X(x.i).toFixed(1)}" cy="${Y(x.r[key]).toFixed(1)}" r="4" fill="#fff" stroke="${color}" stroke-width="2.2"/>
+        <text x="${X(x.i).toFixed(1)}" y="${(Y(x.r[key]) - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-family="Geist" font-weight="600" fill="${color}">${x.r[key]}</text>`).join('');
+  };
+  const grid = [0, 50, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(11,11,12,.07)"/>
+    <text x="${L - 8}" y="${Y(v) + 3.5}" text-anchor="end" font-size="9.5" font-family="Geist Mono" fill="#9ea1a8">${v}</text>`).join('');
+  const xl = FU.map((f, i) => `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-family="Geist" font-weight="550" fill="#86868f">${f.ad.replace('Ameliyat öncesi', 'Pre-op')}</text>`).join('');
+  return `<section class="card sumcard chart span2 enter" style="animation-delay:180ms">
+    <div class="ttl">Skor eğrisi <small>0–100 · yüksek = iyi</small></div>
+    <svg viewBox="0 0 ${W} ${H}">${grid}${xl}${line('mhhs', '#16161a')}${line('ihot', '#1f5cff')}</svg>
+    <div class="legend"><span><i style="background:#1f5cff"></i>iHOT-12</span><span><i style="background:#16161a"></i>mHHS</span></div>
+  </section>`;
+}
+
+// ═══ Anket gönderimi: QR · kısa link · WhatsApp ═════════════════════════════
+let SH = null;
+function telNormal(t) {
+  let d = String(t || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.slice(0, 2) === '00') d = d.slice(2);
+  if (d.length === 10 && d[0] === '5') d = '90' + d;
+  else if (d.length === 11 && d[0] === '0') d = '90' + d.slice(1);
+  return d;
+}
+async function openSheet(k, code) {
+  const p = find(decodeURIComponent(k)), f = FU.find(x => x.code === code);
+  if (!p || !f) return;
+  SH = { p, f, link: '' };
+  el('shT').textContent = f.code === 'preop' ? 'Ameliyat öncesi anket' : f.ad + ' anketi';
+  el('shS').textContent = `${p.name} · ${p.side ? p.side + ' kalça' : ''}`;
+  el('qr').innerHTML = '<div class="sk"></div>';
+  el('shLink').textContent = 'Link hazırlanıyor…';
+  const tel = telNormal(p.phone);
+  el('waTxt').textContent = tel ? 'WhatsApp · ' + p.phone : 'WhatsApp ile gönder';
+  el('shNote').textContent = tel ? 'Hasta QR\'ı okutabilir ya da link WhatsApp\'tan gider.' : 'Telefon kayıtlı değil — WhatsApp\'ta kişiyi siz seçeceksiniz.';
+  el('sheet').classList.add('show');
+  const params = { name: p.name, id: p.id, surgery: p.surgery, leg: p.side === 'Sol' ? 'Sol kalça' : 'Sağ kalça', fu: f.code };
+  let link = BASE + 'form-hip.html?' + new URLSearchParams(params).toString();
+  try {
+    const j = await api({ action: 'newlink', module: 'hip', name: p.name, pid: p.id, surgery: p.surgery,
+      leg: params.leg, fu: f.code, procedure: 'Kalça Artroskopisi' }, 3);
+    if (j && j.status === 'ok' && j.code) link = KISA + '?k=' + j.code;
+  } catch (e) { if (e.message === 'PIN') { closeSheet(true); return lockOut(); } }
+  if (!SH || SH.p !== p || SH.f !== f) return;
+  SH.link = link;
+  el('shLink').textContent = link.replace(/^https?:\/\//, '');
+  const c = document.createElement('canvas');
+  new QRious({ element: c, value: link, size: 400, level: 'M', foreground: '#0b0b0c', background: '#ffffff' });
+  el('qr').innerHTML = ''; el('qr').appendChild(c);
+}
+function closeSheet(hemen) { el('sheet').classList.remove('show'); if (hemen) SH = null; }
+function msgText() {
+  return `Merhaba ${SH.p.name},\n\n${SH.f.msg.charAt(0).toUpperCase() + SH.f.msg.slice(1)} için lütfen aşağıdaki kısa anketi doldurur musunuz?\n\n${SH.link}\n\nTeşekkürler.`;
+}
+function copyLink() {
+  if (!SH || !SH.link) return;
+  navigator.clipboard.writeText(SH.link).then(() => toast('Link kopyalandı'), () => toast('Kopyalanamadı', true));
+}
+function sendWa() {
+  if (!SH || !SH.link) { toast('Link hazırlanıyor…'); return; }
+  const tel = telNormal(SH.p.phone);
+  window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(msgText()), '_blank');
+}
+async function shareLink() {
+  if (!SH || !SH.link) return;
+  if (navigator.share) { try { await navigator.share({ title: 'Kalça anketi', text: msgText() }); } catch (e) {} }
+  else copyLink();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+// ═══ Açılış ═════════════════════════════════════════════════════════════════
+(function boot() {
+  if (localStorage.getItem(PIN_KEY)) { el('pin').value = localStorage.getItem(PIN_KEY); tryPin(); }
+  else setTimeout(() => el('pin').focus(), 400);
+})();
+</script>
+</body>
+</html>

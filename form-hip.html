@@ -186,10 +186,9 @@
         <div class="pick-title">Hangi dönemin değerlendirmesini dolduruyorsunuz?</div>
         <div class="pick-btns">
           <button class="pick-btn" id="fuBtn0" onclick="selectFU('Pre-op')">Girişim<br>Öncesi</button>
-          <button class="pick-btn" id="fuBtn1" onclick="selectFU('1. Ay')">1. Ay</button>
-          <button class="pick-btn" id="fuBtn2" onclick="selectFU('3. Ay')">3. Ay</button>
-          <button class="pick-btn" id="fuBtn3" onclick="selectFU('6. Ay')">6. Ay</button>
-          <button class="pick-btn" id="fuBtn4" onclick="selectFU('12. Ay')">12. Ay</button>
+          <button class="pick-btn" id="fuBtn1" onclick="selectFU('3. Ay')">3. Ay</button>
+          <button class="pick-btn" id="fuBtn2" onclick="selectFU('6. Ay')">6. Ay</button>
+          <button class="pick-btn" id="fuBtn3" onclick="selectFU('12. Ay')">1. Yıl</button>
         </div>
         <div class="pick-note">Takip randevunuzu kaçırdıysanız ve geçmiş bir dönemi sonradan dolduruyorsanız, o dönemi seçebilirsiniz.</div>
       </div>
@@ -268,8 +267,11 @@ const patientId      = params.get('id')      || '';
 const surgeryDateStr = params.get('surgery') || '';
 const sideParam      = params.get('leg')     || '';
 
-const FU_MAP = { preop: 'Pre-op', '1m': '1. Ay', '3m': '3. Ay', '6m': '6. Ay', '12m': '12. Ay' };
-const FU_BTNS = ['Pre-op', '1. Ay', '3. Ay', '6. Ay', '12. Ay'];
+// Takip takvimi: Pre-op · 3. ay · 6. ay · 1. yıl. Tabloya "12. Ay" olarak yazılır
+// (dönem sıralaması ve literatür bu adla), ekranda "1. Yıl" görünür.
+const FU_MAP = { preop: 'Pre-op', '3m': '3. Ay', '6m': '6. Ay', '12m': '12. Ay', '1y': '12. Ay' };
+const FU_BTNS = ['Pre-op', '3. Ay', '6. Ay', '12. Ay'];
+const FU_GORUNEN = s => s === '12. Ay' ? '1. Yıl' : s;
 const fuParam = params.get('fu') || '';
 
 let daysPostOp = null;
@@ -281,7 +283,6 @@ if (surgeryDateStr) {
 
 function deriveFU() {
   if (daysPostOp === null || daysPostOp <= 0) return 'Pre-op';
-  if (daysPostOp <= 55)  return '1. Ay';
   if (daysPostOp <= 135) return '3. Ay';
   if (daysPostOp <= 270) return '6. Ay';
   return '12. Ay';
@@ -316,7 +317,7 @@ vasSlider.addEventListener('input', e => updateVAS(e.target.value));
 function selectFU(seg) {
   selectedFU = seg;
   FU_BTNS.forEach((s, i) => document.getElementById('fuBtn' + i).classList.toggle('on', s === seg));
-  document.getElementById('chipFU').textContent = seg;
+  document.getElementById('chipFU').textContent = FU_GORUNEN(seg);
 }
 function selectSide(side) {
   activeSide = side;

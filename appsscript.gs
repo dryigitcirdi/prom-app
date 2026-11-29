@@ -38,7 +38,10 @@ const HIP_OP_HEADERS = [
   'Yırtık Başlangıç', 'Yırtık Bitiş', 'Yırtık Süresi (saat)',
   'Ankor Sayısı', 'Ankorlar (saat · tip)', 'Knotless', 'Düğümlü', 'Labrum İşlemi',
   'Notlar',
+  // Takip anketi WhatsApp ile gider — sona eklendi, önceki sütunlar kaymadı
+  'Telefon',
 ];
+const HIP_TEL_COL = 25;
 
 function isHipOp(data) { return data.module === 'hipop'; }
 
@@ -72,7 +75,7 @@ function saveHipOpRow(data) {
     data.tearStart || '', data.tearEnd || '', n(data.tearHours),
     n(data.anchorCount), data.anchors || '', n(data.knotless), n(data.knotted), data.proc || '',
     data.notes || '',
-  ];
+  ];   // Telefon (25) ayrıca yazılır: dashboard kaydı telefonu göndermez, silmesin
 
   // Aynı hasta zaten varsa satırı güncelle, yoksa ekle
   const last = sheet.getLastRow();
@@ -94,6 +97,8 @@ function saveHipOpRow(data) {
   sheet.getRange(target, 16, 1, 2)
     .setNumberFormat('@')
     .setValues([[String(data.tearStart || ''), String(data.tearEnd || '')]]);
+  // Telefon "0532…" baştaki sıfırı kaybetmesin
+  if ('phone' in data) sheet.getRange(target, HIP_TEL_COL).setNumberFormat('@').setValue(String(data.phone || ''));
 
   // Sütunlar (1-based): CE=7, Alfa=9, KLB-MR=12, KLB-Artro=14, Uyum=15
   colorCE(sheet, target, 7, data.ce);
@@ -387,6 +392,40 @@ function doGet(e) {
       if (alindi) { try { lock.releaseLock(); } catch (e2) {} }
     }
   }
+  // Kalça hekim uygulaması: yalnız kalça sayfalarını döner (omuz/tümör verisi inmez)
+  if (e.parameter.action === 'hipCases') {
+    if (!hipPinOk_(e)) return unauthorized_();
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const dump = (name, headers) => {
+      const out = [headers], sh = ss.getSheetByName(name);
+      if (sh && sh.getLastRow() >= 2) {
+        const d = sh.getDataRange().getValues();
+        for (let i = 1; i < d.length; i++) out.push(d[i]);
+      }
+      return out;
+    };
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'ok', ops: dump(HIP_OP_SHEET, HIP_OP_HEADERS), proms: dump(HIP_SHEET, HIP_HEADERS),
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+  if (e.parameter.action === 'hipOp') {
+    if (!hipPinOk_(e)) return unauthorized_();
+    const lock = LockService.getScriptLock();
+    let alindi = false;
+    try { alindi = lock.tryLock(25000); } catch (err) { alindi = false; }
+    try {
+      const d = JSON.parse(e.parameter.data || '{}');
+      if (!String(d.patientId || '').trim()) throw new Error('Protokol no zorunlu');
+      saveHipOpRow(d);
+      return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.message }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } finally {
+      if (alindi) { try { lock.releaseLock(); } catch (e2) {} }
+    }
+  }
   if (e.parameter.action === 'aclEdit') {
     if (!pinOk_(e)) return unauthorized_();
     const lock = LockService.getScriptLock();
@@ -438,7 +477,8 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
   if (e.parameter.action === 'newlink') {
-    if (!pinOk_(e)) return unauthorized_();
+    const izin = e.parameter.module === 'hip' ? hipPinOk_(e) : pinOk_(e);
+    if (!izin) return unauthorized_();
     const code = makeShortLink(e.parameter);
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok', code: code }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -794,6 +834,14 @@ function pinOk_(e) {
   const want = PropertiesService.getScriptProperties().getProperty('DASH_PIN');
   if (!want) return true; // PIN kurulmamışsa sistemi kilitleme
   return String((e && e.parameter && e.parameter.pin) || '') === String(want);
+}
+
+// Kalça hekimi için ayrı kod: yalnız kalça uçlarını açar (omuz/tümör/uyku açılmaz).
+// Script Properties ▸ HIP_PIN. Ana PIN (DASH_PIN) her yerde geçerli kalır.
+function hipPinOk_(e) {
+  if (pinOk_(e)) return true;
+  const hip = PropertiesService.getScriptProperties().getProperty('HIP_PIN');
+  return !!hip && String((e && e.parameter && e.parameter.pin) || '') === String(hip);
 }
 
 function unauthorized_() {
