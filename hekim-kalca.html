@@ -568,36 +568,48 @@ const GC = { rose: '#ff2d55', amber: '#e08a00', blue: '#1f5cff' };
 // ═══ Veri ═══════════════════════════════════════════════════════════════════
 let CASES = [], LOADED = false, LOADING = false;
 
+// Vaka = Vaka No (sütun 28). Aynı hastanın iki kalçası ya da aynı kalçaya revizyon
+// ayrı vakadır. Anket satırı aynı protokol + taraf vakalarından ameliyat tarihi
+// tutana, tutmuyorsa en son vakaya bağlanır.
+const protK = s => String(s == null ? '' : s).replace(/\s+/g, '').toUpperCase();
+const tarafK = s => /sol|left/i.test(s || '') ? 'sol' : (/sa[gğ]|right/i.test(s || '') ? 'sag' : '');
 function build(ops, proms) {
-  const by = new Map();
-  (ops || []).slice(1).forEach(r => {
-    const id = txt(r[1]), key = (id ? id.replace(/\s+/g, '') : txt(r[2])).toUpperCase();
-    if (!key) return;
+  const list = [];
+  (ops || []).slice(1).forEach((r, n) => {
+    const id = txt(r[1]);
+    if (!id && !txt(r[2])) return;
     const a = parseT(r[15]), be = parseT(r[16]);
-    by.set(key, {
-      key, id, name: txt(r[2]), age: num(r[3]), side: txt(r[4]), surgery: dayStr(r[5]),
+    const vaka = txt(r[27]);
+    list.push({
+      key: vaka || (protK(id) + '|' + tarafK(r[4]) + '|' + n), vaka, id, name: txt(r[2]), age: num(r[3]),
+      side: txt(r[4]), surgery: dayStr(r[5]),
       ce: num(r[6]), alpha: num(r[8]), fai: txt(r[10]), clbPre: txt(r[11]),
       traction: num(r[12]), clbIntra: txt(r[13]),
       a: a, b: (a === null || be === null) ? null : (be - 1 + 24) % 24,
       anchors: parseAnchors(r[19]), proc: txt(r[22]), notes: txt(r[23]), phone: txt(r[24]),
-      op: true, fu: {},
+      cerrah: txt(r[25]), kaydeden: txt(r[26]), op: true, fu: {},
     });
   });
-  // Cerrahi kaydı olmadan anket dolduran hasta da görünsün — veri kaybolmasın
   (proms || []).slice(1).forEach(r => {
-    const id = txt(r[3]), key = (id ? id.replace(/\s+/g, '') : txt(r[4])).toUpperCase();
-    if (!key) return;
-    if (!by.has(key)) by.set(key, { key, id, name: txt(r[4]), age: null, side: /sol/i.test(txt(r[8])) ? 'Sol' : (txt(r[8]) ? 'Sağ' : ''),
-      surgery: dayStr(r[6]), ce: null, alpha: null, fai: '', clbPre: '', traction: null, clbIntra: '', a: null, b: null,
-      anchors: [], proc: '', notes: '', phone: '', op: false, fu: {} });
+    const id = txt(r[3]), pk = protK(id) || txt(r[4]).toUpperCase();
+    if (!pk) return;
+    const tk = tarafK(r[8]), gun = dayStr(r[6]);
+    const aday = list.filter(c => (protK(c.id) || c.name.toUpperCase()) === pk && (!tk || !tarafK(c.side) || tarafK(c.side) === tk));
+    let c = (gun && aday.find(x => x.surgery === gun)) || aday[aday.length - 1];
+    if (!c) {
+      c = { key: pk + '|' + tk, vaka: '', id, name: txt(r[4]), age: null, side: tk === 'sol' ? 'Sol' : (tk ? 'Sağ' : ''),
+        surgery: gun, ce: null, alpha: null, fai: '', clbPre: '', traction: null, clbIntra: '', a: null, b: null,
+        anchors: [], proc: '', notes: '', phone: '', cerrah: '', op: false, fu: {} };
+      list.push(c);
+    }
     // Hastanın ameliyat öncesi ankette verdiği telefon (sütun 20) — hekim girmediyse kullanılır
-    if (!by.get(key).phone && txt(r[19])) by.get(key).phone = txt(r[19]);
+    if (!c.phone && txt(r[19])) c.phone = txt(r[19]);
     const seg = txt(r[9]);
     if (!seg) return;
-    by.get(key).fu[seg] = { date: dayStr(r[1]), vas: num(r[10]), ihot: num(r[11]), mhhs: num(r[12]),
+    c.fu[seg] = { date: dayStr(r[1]), vas: num(r[10]), ihot: num(r[11]), mhhs: num(r[12]),
       hosAdl: num(r[13]), hosSp: num(r[14]), rsi: num(r[15]), pcs: num(r[16]), mcs: num(r[17]) };
   });
-  CASES = [...by.values()].sort((x, y) => (y.surgery || '9999').localeCompare(x.surgery || '9999'));
+  CASES = list.sort((x, y) => (y.surgery || '9999').localeCompare(x.surgery || '9999'));
 }
 
 async function load(sessiz) {
@@ -643,7 +655,7 @@ function nextAction(p) {
 }
 
 // ═══ Kilit ══════════════════════════════════════════════════════════════════
-let UNLOCKED = false;
+let UNLOCKED = false, KIM = null;   // KIM: giriş yapan araştırmacı (whoami)
 el('pin').addEventListener('input', e => { if (e.target.value.length >= 4) tryPin(); });
 el('pin').addEventListener('keydown', e => { if (e.key === 'Enter') tryPin(); });
 let pinBusy = false;
@@ -656,6 +668,7 @@ async function tryPin() {
   try {
     const j = await api({ action: 'hipCases' }, 2);
     build(j.ops, j.proms);
+    try { KIM = await api({ action: 'whoami' }, 2); } catch (e) { KIM = null; }
     LOADED = true; UNLOCKED = true;
     el('lock').hidden = true; el('app').hidden = false;
     route();
@@ -716,7 +729,7 @@ function renderList() {
     <section class="hero enter">
       <div class="eyebrow" lang="en">Hip Arthroscopy Registry</div>
       <h1 class="h1">Kalça<br><span class="silver">artroskopisi</span></h1>
-      <p class="lede">Ameliyat kaydı, labrum haritası ve takip anketleri tek yerde.</p>
+      <p class="lede">${KIM && KIM.rol === 'uydu' ? esc(KIM.ad) + ' olarak giriş yaptınız.' : 'Ameliyat kaydı, labrum haritası ve takip anketleri tek yerde.'}</p>
     </section>
     <div class="stats">
       <div class="stat card enter" style="animation-delay:40ms"><b data-n="${CASES.length}">0</b><span>Vaka</span></div>
@@ -772,7 +785,7 @@ function drawList() {
       <svg class="mini" viewBox="0 0 400 400">${clockSVG({ a: p.a, b: p.b, anchors: p.anchors, mini: true })}</svg>
       <div style="min-width:0">
         <div class="case-n">${esc(p.name || 'İsimsiz')}</div>
-        <div class="case-m">${esc(p.id || '—')} · ${esc(p.side || '—')} · ${fmtD(p.surgery)}</div>
+        <div class="case-m">${esc(p.id || '—')} · ${esc(p.side || '—')} · ${fmtD(p.surgery)}${p.cerrah ? ' · ' + esc(p.cerrah) : ''}</div>
         <div class="case-x ${nx.cls}">${esc(nx.t)}</div>
       </div>
       <div class="tl">${FU.map(f => `<div><i class="${fuState(p, f).s}"></i><small>${f.kisa}</small></div>`).join('')}</div>
@@ -811,7 +824,7 @@ document.addEventListener('click', e => {
 
 // ═══ Düzenleyici ════════════════════════════════════════════════════════════
 let cur = null, isNew = true, MODE = 'tear', ATYPE = 'knotless', lastBand = '', newAnc = null;
-const blank = () => ({ key: '', id: '', name: '', age: null, side: '', surgery: '', phone: '', ce: null, alpha: null, fai: '', clbPre: '',
+const blank = () => ({ key: '', vaka: '', cerrah: (KIM && KIM.cerrahlar && KIM.cerrahlar.length === 1) ? KIM.cerrahlar[0] : '', id: '', name: '', age: null, side: '', surgery: '', phone: '', ce: null, alpha: null, fai: '', clbPre: '',
   traction: null, clbIntra: '', proc: '', notes: '', a: null, b: null, anchors: [] });
 
 function renderEdit(p) {
@@ -839,6 +852,8 @@ function renderEdit(p) {
         ${f('surgery', 'Ameliyat tarihi', 'type="date"')}
       </div>
       <div class="field"><span class="lbl">Taraf <em>*</em></span>${segHTML('f:side', [['Sağ', 'Sağ kalça'], ['Sol', 'Sol kalça']], cur.side)}</div>
+      ${f('cerrah', 'Ameliyatı yapan cerrah', 'list="cerrahList" autocomplete="off" placeholder="örn. Dr. Barış Kocaoğlu"')}
+      <datalist id="cerrahList">${((KIM && KIM.cerrahlar) || []).map(c => `<option value="${esc(c)}">`).join('')}</datalist>
       ${f('phone', 'Telefon', 'type="tel" inputmode="tel" autocomplete="off" placeholder="0532 000 00 00"')}
       <div class="note" style="margin-top:-6px">Takip anketleri WhatsApp ile bu numaraya gider.</div>
     </section>
@@ -1030,13 +1045,27 @@ async function save() {
     knotless: A.filter(a => a.t === 'knotless').length, knotted: A.filter(a => a.t === 'knotted').length,
     proc: cur.proc, notes: txt(cur.notes),
   };
+  // Yeni vakada aynı protokol + taraf varsa: revizyon mu, yoksa mevcut vakaya mı gidilecek?
+  if (isNew) {
+    const onceki = CASES.filter(c => c.op && protK(c.id) === protK(cur.id) && tarafK(c.side) === tarafK(cur.side))
+      .sort((x, y) => (x.surgery || '').localeCompare(y.surgery || '')).pop();
+    if (onceki) {
+      if (!confirm(`Bu hastanın ${cur.side.toLocaleLowerCase('tr')} kalçasında zaten bir vaka var` +
+                   `${onceki.surgery ? ' (ameliyat ' + fmtD(onceki.surgery) + ')' : ''}.\n\n` +
+                   `Tamam → revizyon / yeni ameliyat: YENİ vaka\nVazgeç → mevcut vakayı aç`)) {
+        DIRTY = false; go('vaka/' + encodeURIComponent(onceki.key)); return;
+      }
+      payload.yeniVaka = true;
+    }
+  } else if (cur.vaka) payload.vaka = cur.vaka;
+  payload.cerrah = txt(cur.cerrah);
   saving = true;
   const btn = el('saveBtn'); btn.disabled = true; btn.querySelector('span').textContent = 'Kaydediliyor…';
   try {
     const j = await api({ action: 'hipOp', data: JSON.stringify(payload) });
     if (!j || j.status !== 'ok') throw new Error((j && j.message) || 'Kaydedilemedi');
-    const key = cur.id.replace(/\s+/g, '').toUpperCase(), old = find(key);
-    const rec = Object.assign({}, cur, { key, op: true, fu: old ? old.fu : {} });
+    const key = j.vaka || cur.vaka || cur.key, old = isNew ? null : find(cur.key);
+    const rec = Object.assign({}, cur, { key, vaka: j.vaka || cur.vaka, op: true, fu: old ? old.fu : {} });
     if (old) CASES[CASES.indexOf(old)] = rec; else CASES.unshift(rec);
     DIRTY = false;
     toast('Kaydedildi');
@@ -1071,7 +1100,7 @@ function renderCase(p) {
     <section class="c-hero enter">
       <div class="eyebrow">${esc(p.id || 'Protokol yok')}</div>
       <h1 class="c-name" style="margin-top:12px">${esc(p.name || 'İsimsiz')}</h1>
-      <div class="c-meta">${esc(p.side ? p.side + ' kalça' : '—')}${p.age ? ' · ' + p.age + ' yaş' : ''} · ${p.surgery ? 'Ameliyat ' + fmtD(p.surgery) : 'Ameliyat tarihi yok'}</div>
+      <div class="c-meta">${esc(p.side ? p.side + ' kalça' : '—')}${p.age ? ' · ' + p.age + ' yaş' : ''} · ${p.surgery ? 'Ameliyat ' + fmtD(p.surgery) : 'Ameliyat tarihi yok'}${p.cerrah ? '<br>Cerrah: ' + esc(p.cerrah) : ''}</div>
       ${tags ? `<div class="c-tags">${tags}</div>` : ''}
     </section>
     <div class="c-grid">

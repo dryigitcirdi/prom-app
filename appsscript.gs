@@ -24,19 +24,33 @@ function tarafKey_(v) {
   if (s.indexOf('sağ') > -1 || s.indexOf('sag') > -1 || s.indexOf('right') > -1) return 'sag';
   return '';
 }
-// values içinde (protokol, taraf[, dönem]) eşleşen ilk satırın dizini; yoksa -1
-function bulSatir_(values, protIdx, sideIdx, prot, side, fuIdx, fu) {
+// Ameliyat tarihi karşılaştırması için gün anahtarı ('' = bilinmiyor)
+function gunKey_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, 'Europe/Istanbul', 'yyyy-MM-dd');
+  const s = String(v == null ? '' : v).trim();
+  const m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return s.slice(0, 10);
+}
+// values içinde (protokol, taraf[, dönem][, ameliyat tarihi]) eşleşen satırın dizini; yoksa -1.
+// EN SON eşleşme döner: aynı tarafa yıllar sonra revizyon yapıldıysa yeni anket
+// yeni vakaya bağlanır, eski vakaya dokunulmaz. Ameliyat tarihleri ikisinde de
+// biliniyor ve farklıysa bu ayrı ameliyattır (revizyon) — eşleşmez.
+function bulSatir_(values, protIdx, sideIdx, prot, side, fuIdx, fu, dateIdx, date) {
   const p = protKey_(prot), t = tarafKey_(side);
   if (!p) return -1;
+  const g = dateIdx === undefined ? '' : gunKey_(date);
+  let son = -1;
   for (let i = 0; i < values.length; i++) {
     if (protKey_(values[i][protIdx]) !== p) continue;
     const rt = tarafKey_(values[i][sideIdx]);
     if (rt && t && rt !== t) continue;
     if (fuIdx !== undefined && fuIdx !== null &&
         String(values[i][fuIdx] || '').trim() !== String(fu || '').trim()) continue;
-    return i;
+    if (g) { const rg = gunKey_(values[i][dateIdx]); if (rg && rg !== g) continue; }
+    son = i;
   }
-  return -1;
+  return son;
 }
 
 // Kalça artroskopisi ayrı bir modül: kendi sayfası ve kendi PROM sütunları
@@ -69,8 +83,10 @@ const HIP_OP_HEADERS = [
   'Notlar',
   // Takip anketi WhatsApp ile gider — sona eklendi, önceki sütunlar kaymadı
   'Telefon',
+  'Cerrah', 'Kaydeden',
+  'Vaka No',     // aynı kalçaya revizyon ayrı vakadır; düzenleme bu numarayla
 ];
-const HIP_TEL_COL = 25;
+const HIP_TEL_COL = 25, HIP_CERRAH_COL = 26, HIP_KAYDEDEN_COL = 27, HIP_VAKA_COL = 28;
 
 function isHipOp(data) { return data.module === 'hipop'; }
 
@@ -106,10 +122,14 @@ function saveHipOpRow(data) {
     data.notes || '',
   ];   // Telefon (25) ayrıca yazılır: dashboard kaydı telefonu göndermez, silmesin
 
-  // Aynı hasta zaten varsa satırı güncelle, yoksa ekle
+  // Önce Vaka No; yoksa aynı protokol + taraf (revizyon için yeniVaka ile atlanır)
   const last = sheet.getLastRow();
   let target = 0;
-  if (last >= 2) {
+  if (data.vaka && last >= 2) {
+    const ks = sheet.getRange(2, HIP_VAKA_COL, last - 1, 1).getValues();
+    for (let i = 0; i < ks.length; i++) if (String(ks[i][0] || '').trim() === String(data.vaka).trim()) { target = i + 2; break; }
+  }
+  if (!target && !data.yeniVaka && last >= 2) {
     const vals = sheet.getRange(2, 2, last - 1, 4).getValues(); // Hasta ID, Ad, Yaş, Taraf
     const id = protKey_(data.patientId), taraf = tarafKey_(data.side);
     const nm = String(data.patientName || '').trim().toLowerCase();
@@ -120,13 +140,18 @@ function saveHipOpRow(data) {
         if (rid !== id) continue;
         const rt = tarafKey_(vals[i][3]);
         if (rt && taraf && rt !== taraf) continue;   // karşı kalça ayrı vaka
-        target = i + 2; break;
+        target = i + 2; continue;                    // en son vaka (revizyon varsa o)
       }
       if (!rid && nm && rnm === nm) { target = i + 2; break; }
     }
   }
   if (target) sheet.getRange(target, 1, 1, row.length).setValues([row]);
   else { sheet.appendRow(row); target = sheet.getLastRow(); }
+  if (!String(sheet.getRange(target, HIP_VAKA_COL).getValue() || '').trim())
+    sheet.getRange(target, HIP_VAKA_COL).setValue(data.vaka || ('KA-' + Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase()));
+  if (data.cerrah !== undefined) sheet.getRange(target, HIP_CERRAH_COL).setValue(String(data.cerrah || ''));
+  if (data._kaydeden) sheet.getRange(target, HIP_KAYDEDEN_COL).setValue(data._kaydeden);
+  data._vaka = String(sheet.getRange(target, HIP_VAKA_COL).getValue());
 
   // Yırtık saatleri ("12:30") Sheets tarafından saat değerine çevrilmesin — düz metin
   sheet.getRange(target, 16, 1, 2)
@@ -415,12 +440,15 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
   if (e.parameter.action === 'aclDoc') {
-    if (!pinOk_(e)) return unauthorized_();
+    const kim = izinli_(e, 'acl');
+    if (!kim) return unauthorized_();
     const lock = LockService.getScriptLock();
     let alindi = false;
     try { alindi = lock.tryLock(25000); } catch (err) { alindi = false; }
     try {
-      const vaka = saveAclDoctorRow(JSON.parse(e.parameter.data || '{}'));
+      const d = JSON.parse(e.parameter.data || '{}');
+      d._kaydeden = kim.ad;
+      const vaka = saveAclDoctorRow(d);
       return ContentService.createTextOutput(JSON.stringify({ status: 'ok', vaka: vaka }))
         .setMimeType(ContentService.MimeType.JSON);
     } catch (err) {
@@ -432,7 +460,8 @@ function doGet(e) {
   }
   // Kalça hekim uygulaması: yalnız kalça sayfalarını döner (omuz/tümör verisi inmez)
   if (e.parameter.action === 'hipCases') {
-    if (!hipPinOk_(e)) return unauthorized_();
+    const kim = izinli_(e, 'kalca');
+    if (!kim) return unauthorized_();
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const dump = (name, headers) => {
       const out = [headers], sh = ss.getSheetByName(name);
@@ -447,15 +476,17 @@ function doGet(e) {
     })).setMimeType(ContentService.MimeType.JSON);
   }
   if (e.parameter.action === 'hipOp') {
-    if (!hipPinOk_(e)) return unauthorized_();
+    const kim = izinli_(e, 'kalca');
+    if (!kim) return unauthorized_();
     const lock = LockService.getScriptLock();
     let alindi = false;
     try { alindi = lock.tryLock(25000); } catch (err) { alindi = false; }
     try {
       const d = JSON.parse(e.parameter.data || '{}');
       if (!String(d.patientId || '').trim()) throw new Error('Protokol no zorunlu');
+      d._kaydeden = kim.ad;
       saveHipOpRow(d);
-      return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
+      return ContentService.createTextOutput(JSON.stringify({ status: 'ok', vaka: d._vaka }))
         .setMimeType(ContentService.MimeType.JSON);
     } catch (err) {
       return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.message }))
@@ -465,12 +496,15 @@ function doGet(e) {
     }
   }
   if (e.parameter.action === 'aclEdit') {
-    if (!pinOk_(e)) return unauthorized_();
+    const kim = izinli_(e, 'acl');
+    if (!kim) return unauthorized_();
     const lock = LockService.getScriptLock();
     let alindi = false;
     try { alindi = lock.tryLock(25000); } catch (err) { alindi = false; }
     try {
-      const degisen = saveAclPatientEdit(JSON.parse(e.parameter.data || '{}'));
+      const d = JSON.parse(e.parameter.data || '{}');
+      if (!d.editor) d.editor = kim.ad;
+      const degisen = saveAclPatientEdit(d);
       return ContentService.createTextOutput(JSON.stringify({ status: 'ok', changed: degisen }))
         .setMimeType(ContentService.MimeType.JSON);
     } catch (err) {
@@ -481,12 +515,15 @@ function doGet(e) {
     }
   }
   if (e.parameter.action === 'rcDoc') {
-    if (!pinOk_(e)) return unauthorized_();
+    const kim = izinli_(e, 'rc');
+    if (!kim) return unauthorized_();
     const lock = LockService.getScriptLock();
     let alindi = false;
     try { alindi = lock.tryLock(25000); } catch (err) { alindi = false; }
     try {
-      const vaka = saveRcDoctorRow(JSON.parse(e.parameter.data || '{}'));
+      const d = JSON.parse(e.parameter.data || '{}');
+      d._kaydeden = kim.ad;
+      const vaka = saveRcDoctorRow(d);
       return ContentService.createTextOutput(JSON.stringify({ status: 'ok', vaka: vaka }))
         .setMimeType(ContentService.MimeType.JSON);
     } catch (err) {
@@ -495,27 +532,38 @@ function doGet(e) {
     } finally { if (alindi) { try { lock.releaseLock(); } catch (e2) {} } }
   }
   if (e.parameter.action === 'rcCases') {
-    if (!pinOk_(e)) return unauthorized_();
+    const kim = izinli_(e, 'rc');
+    if (!kim) return unauthorized_();
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok', cases: rcCaseList() }))
       .setMimeType(ContentService.MimeType.JSON);
   }
   if (e.parameter.action === 'rcCase') {
-    if (!pinOk_(e)) return unauthorized_();
+    const kim = izinli_(e, 'rc');
+    if (!kim) return unauthorized_();
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok', vaka: rcCaseDetail(e.parameter.vaka) }))
       .setMimeType(ContentService.MimeType.JSON);
   }
   if (e.parameter.action === 'aclCases') {
-    if (!pinOk_(e)) return unauthorized_();
+    const kim = izinli_(e, 'acl');
+    if (!kim) return unauthorized_();
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok', cases: aclCaseList() }))
       .setMimeType(ContentService.MimeType.JSON);
   }
   if (e.parameter.action === 'aclCase') {
-    if (!pinOk_(e)) return unauthorized_();
+    const kim = izinli_(e, 'acl');
+    if (!kim) return unauthorized_();
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok', vaka: aclCaseDetail(e.parameter.vaka) }))
       .setMimeType(ContentService.MimeType.JSON);
   }
+  // Kim olduğunu uygulamaya bildirir (giriş kontrolü + başlıkta ad)
+  if (e.parameter.action === 'whoami') {
+    const kim = kimlik_(e);
+    if (!kim) return unauthorized_();
+    return ContentService.createTextOutput(JSON.stringify(Object.assign({ status: 'ok' }, kim)))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   if (e.parameter.action === 'newlink') {
-    const izin = e.parameter.module === 'hip' ? hipPinOk_(e) : pinOk_(e);
+    const izin = izinli_(e, e.parameter.module || 'omuz');
     if (!izin) return unauthorized_();
     const code = makeShortLink(e.parameter);
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok', code: code }))
@@ -607,7 +655,7 @@ function saveToSheet(data) {
   const sonSatir = sheet.getLastRow();
   if (sonSatir >= 2 && protKey_(data.patientId)) {
     const v = sheet.getRange(2, 1, sonSatir - 1, HEADERS.length).getValues();
-    const i = bulSatir_(v, 3, 8, data.patientId, data.surgeryLeg, 20, data.followup);
+    const i = bulSatir_(v, 3, 8, data.patientId, data.surgeryLeg, 20, data.followup, 6, data.surgeryDate);
     if (i > -1) {
       rowIdx = i + 2;
       row[3] = v[i][3];       // protokol ilk yazıldığı biçimde kalsın
@@ -720,7 +768,7 @@ function saveHipRow(data) {
   const sonSatir = sheet.getLastRow();
   if (sonSatir >= 2 && protKey_(data.patientId)) {
     const v = sheet.getRange(2, 1, sonSatir - 1, HIP_HEADERS.length).getValues();
-    const i = bulSatir_(v, 3, 8, data.patientId, data.surgeryLeg, 9, data.followup);
+    const i = bulSatir_(v, 3, 8, data.patientId, data.surgeryLeg, 9, data.followup, 6, data.surgeryDate);
     if (i > -1) {
       rowIdx = i + 2;
       row[3] = v[i][3];       // protokol ilk yazıldığı biçimde kalsın
@@ -912,6 +960,50 @@ function hipPinOk_(e) {
   return !!hip && String((e && e.parameter && e.parameter.pin) || '') === String(hip);
 }
 
+// ═══ Araştırmacılar ═══════════════════════════════════════════════════════════
+// Uydu araştırmacılar Google E-Tablo'ya erişmez; uygulamaya kendi koduyla girer.
+// Kod bu sayfadadır (tablo yalnız ana araştırmacıda). Bütün hastaları ve skorları
+// görürler; yalnız izin verilen modüllerde. Dashboard yalnız ana PIN'le açılır.
+const ARS_SHEET = 'Arastirmacilar';
+const ARS_HEADERS = ['Kod', 'Ad Soyad', 'Cerrahlar', 'Modüller', 'Aktif', 'Not'];
+function arsSheet_() {
+  return ensureSheet(ARS_SHEET, ARS_HEADERS, [[1, 120], [2, 190], [3, 260], [4, 170], [6, 260]]);
+}
+const MODUL_AD = { rc: 'omuz', omuz: 'omuz', acl: 'acl', hip: 'kalca', kalca: 'kalca' };
+// null → yetkisiz. Dönen nesne: { rol, ad, cerrahlar[], moduller[] }
+function kimlik_(e) {
+  const pin = String((e && e.parameter && e.parameter.pin) || '').trim();
+  const P = PropertiesService.getScriptProperties();
+  const ana = P.getProperty('DASH_PIN');
+  if (!ana || pin === String(ana))
+    return { rol: 'ana', ad: 'Ana araştırmacı', cerrahlar: [], moduller: ['omuz', 'acl', 'kalca'] };
+  if (!pin) return null;
+  const hip = P.getProperty('HIP_PIN');
+  if (hip && pin === String(hip)) return { rol: 'kalca', ad: 'Kalça', cerrahlar: [], moduller: ['kalca'] };
+  if (pin.length < 6) return null;                     // kısa kodlar araştırmacı kodu sayılmaz
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ARS_SHEET);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, ARS_HEADERS.length).getValues();
+  for (let i = 0; i < v.length; i++) {
+    if (String(v[i][0] || '').trim() !== pin) continue;
+    if (/^hay/i.test(String(v[i][4] || '').trim())) return null;   // Aktif = Hayır
+    const mods = String(v[i][3] || 'omuz, acl, kalca').toLowerCase().replace(/ç/g, 'c')
+      .split(/[,;\s]+/).map(function (m) { return MODUL_AD[m] || m; }).filter(Boolean);
+    return {
+      rol: 'uydu', ad: String(v[i][1] || '').trim() || 'Araştırmacı',
+      cerrahlar: String(v[i][2] || '').split(/[,;]/).map(function (x) { return x.trim(); }).filter(Boolean),
+      moduller: mods,
+    };
+  }
+  return null;
+}
+function izinli_(e, modul) {
+  const k = kimlik_(e);
+  if (!k) return null;
+  if (k.rol === 'ana') return k;                     // ana araştırmacı her modülde (uyku dahil)
+  return k.moduller.indexOf(MODUL_AD[modul] || modul) > -1 ? k : null;
+}
+
 function unauthorized_() {
   return ContentService
     .createTextOutput(JSON.stringify({ status: 'unauthorized' }))
@@ -1022,8 +1114,10 @@ const ACL_HEADERS = [
   // ─── Düzenleme izi ───
   'Veri Düzenleyen', 'Düzenleme Zamanı', 'Düzenlenen Alanlar',
   'Telefon',
+  'Cerrah',      // ameliyatı yapan (anketi toplayan araştırmacıdan farklı olabilir)
+  'Kaydeden',    // hekim bölümünü son kaydeden araştırmacı (giriş kodundan)
 ];
-const ACL_TEL_COL = 85;
+const ACL_TEL_COL = 85, ACL_CERRAH_COL = 86, ACL_KAYDEDEN_COL = 87;
 
 // Vaka No hasta satırı yazılırken üretilir; hekim girişi bu anahtarla aynı satırı bulur.
 const ACL_VAKA_COL = 47;            // 'Vaka No' sütunu (1 tabanlı)
@@ -1140,7 +1234,7 @@ function saveAclDoctorRow(data) {
     }
   }
   // Yeni vaka: önce aynı protokol + taraf aranır (hasta anketi önce gelmiş olabilir)
-  if (!row && protKey_(data.patientId) && last >= 2) {
+  if (!row && !data.yeniVaka && protKey_(data.patientId) && last >= 2) {
     const v = sheet.getRange(2, 1, last - 1, ACL_HEADERS.length).getValues();
     const i = bulSatir_(v, 2, 14, data.patientId, data.side);
     if (i > -1) {
@@ -1168,6 +1262,8 @@ function saveAclDoctorRow(data) {
   sheet.getRange(row, ACL_DOC_COL + ACL_DOC_LEN - 1)
        .setBackground(data.done ? '#dcfce7' : '#fef9c3');
   if ('phone' in data) sheet.getRange(row, ACL_TEL_COL).setNumberFormat('@').setValue(data.phone || '');
+  if (data.surgeon !== undefined) sheet.getRange(row, ACL_CERRAH_COL).setValue(String(data.surgeon || ''));
+  if (data._kaydeden) sheet.getRange(row, ACL_KAYDEDEN_COL).setValue(data._kaydeden);
   return String(sheet.getRange(row, ACL_VAKA_COL).getValue() || '');
 }
 
@@ -1258,6 +1354,7 @@ function aclCaseList() {
         : String(r[ACL_DOC_COL + 22] || ''),
       tamam: String(r[ACL_DOC_COL + ACL_DOC_LEN - 2] || '') === 'Evet',
       tel: String(r[ACL_TEL_COL - 1] || ''),
+      cerrah: String(r[ACL_CERRAH_COL - 1] || ''),
     });
   }
   return out.reverse();   // en yeni başa
@@ -1317,8 +1414,10 @@ const RC_HEADERS = [
   'Ameliyat Tarihi', 'Teknik', 'Ankraj Sayısı', 'Ek İşlem', 'Tamir Derecesi',
   'İntra-op Not', 'Komplikasyon', 'Hekim Tamamlandı',
   'Telefon',
+  'Cerrah',      // ameliyatı yapan (anketi toplayan araştırmacıdan farklı olabilir)
+  'Kaydeden',    // hekim bölümünü son kaydeden araştırmacı (giriş kodundan)
 ];
-const RC_TEL_COL = 88;
+const RC_TEL_COL = 88, RC_CERRAH_COL = 89, RC_KAYDEDEN_COL = 90;
 const RC_DOC_COL = 68;   // 'Hekim' … 'Hekim Tamamlandı'
 const RC_DOC_LEN = 20;
 const RC_VAKA_COL = 44;
@@ -1423,7 +1522,7 @@ function saveRcDoctorRow(data) {
   }
   // Vaka numarası yoksa (yeni vaka) önce aynı protokol + taraf aranır: hasta anketi
   // önce gelmiş olabilir. Bulunursa yeni satır açılmaz, hekim bölümü oraya yazılır.
-  if (!row && protKey_(data.patientId) && last >= 2) {
+  if (!row && !data.yeniVaka && protKey_(data.patientId) && last >= 2) {
     const v = sheet.getRange(2, 1, last - 1, RC_HEADERS.length).getValues();
     const i = bulSatir_(v, 2, 11, data.patientId, data.side);
     if (i > -1) {
@@ -1448,6 +1547,8 @@ function saveRcDoctorRow(data) {
   sheet.getRange(row, RC_DOC_COL, 1, RC_DOC_LEN).setValues([vals]);
   sheet.getRange(row, RC_DOC_COL + RC_DOC_LEN - 1).setBackground(data.done ? '#dcfce7' : '#fef9c3');
   if ('phone' in data) sheet.getRange(row, RC_TEL_COL).setNumberFormat('@').setValue(data.phone || '');
+  if (data.surgeon !== undefined) sheet.getRange(row, RC_CERRAH_COL).setValue(String(data.surgeon || ''));
+  if (data._kaydeden) sheet.getRange(row, RC_KAYDEDEN_COL).setValue(data._kaydeden);
   return String(sheet.getRange(row, RC_VAKA_COL).getValue() || '');
 }
 
@@ -1478,6 +1579,7 @@ function rcCaseList() {
         : String(r[RC_DOC_COL + 11] || ''),
       tamam: String(r[RC_DOC_COL + RC_DOC_LEN - 2] || '') === 'Evet',
       tel: String(r[RC_TEL_COL - 1] || ''),
+      cerrah: String(r[RC_CERRAH_COL - 1] || ''),
     });
   }
   return out.reverse();

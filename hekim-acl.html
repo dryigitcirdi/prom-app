@@ -271,13 +271,28 @@ async function api(params, tries) {
 el('pin').addEventListener('keydown', e => { if (e.key === 'Enter') tryPin(); });
 el('pin').addEventListener('input', e => { if (e.target.value.length >= 4) tryPin(); });
 
+// Giriş yapan: ana araştırmacı ya da Araştırmacılar sayfasındaki uydu araştırmacı
+let KIM = null;
+const protK = s => String(s == null ? '' : s).replace(/\s+/g, '').toUpperCase();
+const tarafK = s => /sol|left/i.test(s || '') ? 'sol' : (/sa[gğ]|right/i.test(s || '') ? 'sag' : '');
+const kimEk = () => KIM && KIM.rol === 'uydu' ? ' · ' + KIM.ad : '';
+
 async function tryPin() {
   const v = el('pin').value.trim();
   if (v.length < 4) return;
   el('pinErr').textContent = 'Kontrol ediliyor…';
   localStorage.setItem(PIN_KEY, v);
   try {
-    await api({ action: B().act.cases }, 2);
+    KIM = await api({ action: 'whoami' }, 2);
+    const izin = { rc: KIM.moduller.indexOf('omuz') > -1, acl: KIM.moduller.indexOf('acl') > -1 };
+    if (!izin.rc && !izin.acl) throw new Error('MODUL');
+    [...document.querySelectorAll('.brtab')].forEach(t => { t.hidden = !izin[t.dataset.b]; });
+    if (!izin[brk]) {
+      brk = izin.rc ? 'rc' : 'acl';
+      [...document.querySelectorAll('.brtab')].forEach(t => t.classList.toggle('on', t.dataset.b === brk));
+    }
+    // Uydu araştırmacının adı "dolduran hekim" alanına kendiliğinden gelsin
+    if (KIM.rol === 'uydu' && !localStorage.getItem(DOC_KEY)) localStorage.setItem(DOC_KEY, KIM.ad);
     el('lock').hidden = true;
     el('hd').hidden = false;
     showList();
@@ -285,7 +300,8 @@ async function tryPin() {
   } catch (e) {
     localStorage.removeItem(PIN_KEY);
     el('pin').value = '';
-    el('pinErr').textContent = e.message === 'PIN' ? 'Kod hatalı.' : 'Bağlanılamadı, tekrar deneyin.';
+    el('pinErr').textContent = e.message === 'PIN' ? 'Kod hatalı.'
+      : e.message === 'MODUL' ? 'Bu kodla omuz / ACL modülü açık değil.' : 'Bağlanılamadı, tekrar deneyin.';
   }
 }
 
@@ -323,16 +339,16 @@ function renderList() {
   const q = (el('q').value || '').toLowerCase().trim();
   const L = cases.filter(c => !q || (c.ad + ' ' + c.id + ' ' + c.spor).toLowerCase().includes(q));
   const bekleyen = cases.filter(c => c.hastaDoldu && !c.tamam).length;
-  el('hSub').textContent = cases.length + ' vaka' + (bekleyen ? ' · ' + bekleyen + ' hekim bekliyor' : '');
+  el('hSub').textContent = cases.length + ' vaka' + (bekleyen ? ' · ' + bekleyen + ' hekim bekliyor' : '') + kimEk();
   el('cases').innerHTML = L.length ? L.map(c => `
     <button class="case" onclick="openCase('${c.vaka}')">
       <div class="case-top">
         <div class="case-name">${esc(c.ad) || 'İsimsiz'}</div>${pillOf(c)}
       </div>
       <div class="case-meta">
-        ${[c.yas && c.yas + ' yaş', c.taraf && esc(c.taraf) + ' diz', esc(c.spor)].filter(Boolean).join(' · ') || '—'}
+        ${[c.yas && c.yas + ' yaş', c.taraf && esc(c.taraf) + (brk === 'rc' ? ' omuz' : ' diz'), esc(c.spor)].filter(Boolean).join(' · ') || '—'}
         ${c.gun !== null && c.gun !== undefined ? `<br>Yaralanma <b>${c.yaralanma}</b> · ${c.gun} gün önce` : ''}
-        ${c.amelTarih ? `<br>Ameliyat <b>${c.amelTarih}</b>` : ''}
+        ${c.amelTarih ? `<br>Ameliyat <b>${c.amelTarih}</b>` : ''}${c.cerrah ? ` · ${esc(c.cerrah)}` : ''}
       </div>
     </button>`).join('')
     : `<div class="empty"><div class="big">🗂</div>
@@ -458,7 +474,7 @@ const ACL_HCOL = {
 
 // Sayfadaki sütun adı → form anahtarı (kayıtlı veriyi geri yüklemek için)
 const ACL_COL = {
-  doctor:'Hekim', phone:'Telefon', extDeficit:'Ekstansiyon Defisiti', flexion:'Fleksiyon (°)', effusion:'Efüzyon',
+  doctor:'Hekim', phone:'Telefon', surgeon:'Cerrah', extDeficit:'Ekstansiyon Defisiti', flexion:'Fleksiyon (°)', effusion:'Efüzyon',
   lachman:'Lachman', pivot:'Pivot Shift', atrophy:'Uyluk Atrofisi (cm)', mcl:'MCL', pcl:'PCL / PLK',
   examNote:'Muayene Not', mmTear:'MM Yırtık', mmSite:'MM Yeri', mmType:'MM Tipi',
   lmTear:'LM Yırtık', lmSite:'LM Yeri', lmType:'LM Tipi', cartSite:'Kıkırdak Bölge',
@@ -503,7 +519,7 @@ const RC_FORM = [
   ]},
 ];
 const RC_COL = {
-  doctor:'Hekim', phone:'Telefon', diag:'Tanı', tearType:'Yırtık Tipi',
+  doctor:'Hekim', phone:'Telefon', surgeon:'Cerrah', diag:'Tanı', tearType:'Yırtık Tipi',
   tendons:'Tutulan Tendonlar', tearSize:'Yırtık Boyutu (mm)', patte:'Retraksiyon (Patte)',
   goutallier:'Goutallier', acromion:'Akromion Tipi', biceps:'Biseps', acJoint:'AC Eklem',
   mrNote:'MR Not', surgDate:'Ameliyat Tarihi', technique:'Teknik', anchors:'Ankraj Sayısı',
@@ -573,6 +589,8 @@ async function openCase(vaka) {
     renderSummary(d);
   }
   if (!A.doctor) A.doctor = localStorage.getItem(DOC_KEY) || '';
+  // Araştırmacının tek bir cerrahı varsa (ör. Dr. Özer → Dr. Barış Kocaoğlu) kendiliğinden gelir
+  if (!A.surgeon && KIM && KIM.cerrahlar && KIM.cerrahlar.length === 1) A.surgeon = KIM.cerrahlar[0];
   el('hSub').textContent = done ? 'tamamlandı' : 'hekim bölümü';
   syncDone();
   renderFields();
@@ -796,19 +814,35 @@ async function createCase() {
   if (prot.length < 4) { toast('Protokol no gerekli', true); return; }
   if (!ad) { toast('Hasta adı gerekli', true); return; }
   const doctor = localStorage.getItem(DOC_KEY) || '';
+  // Aynı protokol + aynı tarafta vaka varsa: revizyon mu, yoksa o vakaya mı gidilecek?
+  // (Liste en yeniden eskiye sıralı — ilk eşleşme en son vaka.)
+  const onceki = cases.find(c => protK(c.id) === protK(prot) &&
+    (!tarafK(nSide) || !tarafK(c.taraf) || tarafK(c.taraf) === tarafK(nSide)));
+  let yeniVaka = false;
+  if (onceki) {
+    const ne = (onceki.taraf ? onceki.taraf + ' ' : '') + (brk === 'rc' ? 'omuz' : 'diz');
+    const ne2 = onceki.amelTarih ? onceki.amelTarih + ' tarihli ameliyat' : onceki.tarih + ' tarihinde açılmış vaka';
+    if (!confirm(`Bu hastanın ${ne} için zaten bir kaydı var (${ne2}).\n\n` +
+                 `Tamam → revizyon / yeni ameliyat: YENİ vaka aç\nVazgeç → mevcut vakayı aç`)) {
+      el('newBox').hidden = true; openCase(onceki.vaka); return;
+    }
+    yeniVaka = true;
+  }
   // Vaka No'yu istemci üretir: ağ tekrarında aynı satır güncellenir, yenisi açılmaz
   const vaka = B().vakaOn + '-' + Array.from({ length: 8 },
     () => '0123456789ABCDEF'[Math.floor(Math.random() * 16)]).join('');
   try {
     const j = await api({ action: B().act.doc,
-      data: JSON.stringify({ vaka, name: ad, patientId: prot, side: nSide,
+      data: JSON.stringify({ vaka, name: ad, patientId: prot, side: nSide, yeniVaka,
                              diag: nDiag, phone: tel, doctor, done: false }) });
     if (!j || j.status !== 'ok') throw new Error('olmadı');
     el('nName').value = ''; el('nProt').value = ''; el('nTel').value = '';
     nSide = ''; nDiag = ''; el('newBox').hidden = true;
     await loadCases();
-    toast('Vaka açıldı');
-    openCase(vaka);
+    // Sunucu hastanın önceden doldurduğu satıra bağlamış olabilir — onun numarasıyla aç
+    const acilan = j.vaka || vaka;
+    toast(acilan !== vaka ? 'Hastanın anketine bağlandı' : 'Vaka açıldı');
+    openCase(acilan);
   } catch (e) { toast('Vaka açılamadı', true); }
 }
 
@@ -846,6 +880,10 @@ function renderFields() {
     <div class="f"><div class="f-t">Dolduran hekim</div>
       <input class="inp" id="f_doctor" placeholder="Adınız" value="${esc(A.doctor || '')}"
              oninput="A.doctor=this.value;localStorage.setItem(DOC_KEY,this.value)"></div>
+    <div class="f"><div class="f-t">Ameliyatı yapan cerrah</div>
+      <input class="inp" id="f_surgeon" list="cerrahList" placeholder="örn. Dr. Barış Kocaoğlu"
+             value="${esc(A.surgeon || '')}" oninput="A.surgeon=this.value">
+      <datalist id="cerrahList">${((KIM && KIM.cerrahlar) || []).map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
     <div class="f"><div class="f-t">Hasta telefonu</div>
       <input class="inp" id="f_phone" type="tel" inputmode="tel" placeholder="05XX XXX XX XX"
              value="${esc(A.phone || '')}" oninput="A.phone=this.value"></div>
