@@ -672,6 +672,19 @@
       </div>
     </div>
 
+    <!-- Telefon: ameliyat öncesi ilk temasta sorulur. Takip anketleri WhatsApp'tan gider,
+         o yüzden takip dönemlerinde ve omuz ilk değerlendirmesinden gelindiğinde sorulmaz. -->
+    <div id="telPicker" style="display:none;">
+      <div class="side-alert">
+        <div class="side-alert-title">Cep telefonunuz</div>
+        <div class="fu-pick-note" style="margin:0 0 10px">Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Numaranız yalnızca bu amaçla kullanılır.</div>
+        <input type="tel" id="telInput" class="fx-num" style="margin-top:0" inputmode="tel"
+               placeholder="05XX XXX XX XX" autocomplete="tel">
+        <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;color:#6b7280;text-transform:none;letter-spacing:0;font-weight:500">
+          <input type="checkbox" id="telYok" style="width:18px;height:18px;margin:0"> Telefon numarası vermek istemiyorum</label>
+      </div>
+    </div>
+
     <!-- Shown only when leg is missing from URL -->
     <div id="sidePicker" style="display:none;">
       <div class="side-alert">
@@ -1233,6 +1246,10 @@ const EN = {
   'Takip randevunuzu kaçırdıysanız ve geçmiş bir dönemi sonradan dolduruyorsanız, o dönemi seçerek yanıtlarınızı ilgili döneme kaydedebilirsiniz.':
     'If you missed a follow-up appointment and are completing an earlier assessment now, select that point so your answers are filed against it.',
   'Protokol numaranız':'Your hospital number',
+  'Cep telefonunuz':'Your mobile number',
+  'Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Numaranız yalnızca bu amaçla kullanılır.':'So we can send your follow-up questionnaires via WhatsApp. Your number is used only for this.',
+  '05XX XXX XX XX':'+44 7700 900000',
+  'Telefon numarası vermek istemiyorum':'I would rather not give my number',
   'Hastane kaydınızdaki protokol / dosya numarası. Önceki değerlendirmenizle eşleşmesi için gerekli.':
     'The hospital record or file number. We need it to match this with your earlier assessment.',
   'Protokol / dosya no':'Hospital / file number',
@@ -1561,6 +1578,13 @@ function selectFUOpt(seg) {
   FU_BTNS.forEach((s, i) =>
     document.getElementById('fuBtn' + i).classList.toggle('on', s === seg));
   refreshPatientLabels();
+  telGoster();
+}
+// Telefon yalnız ameliyat öncesinde ve ilk değerlendirmeden gelinmediyse sorulur
+const telSor = () => params.get('tel') !== '1' && getFollowup() === 'Pre-op';
+function telGoster() {
+  const el = document.getElementById('telPicker');
+  if (el) el.style.display = telSor() ? 'block' : 'none';
 }
 
 // Tanı seçimi — veriler tanıya göre ayrı çizelge sayfasına kaydedilir
@@ -1677,6 +1701,7 @@ function initDemographics() {
   document.getElementById('demoName').textContent      = patientName;
   document.getElementById('demoId').textContent        = activeId || 'Girilecek';
   document.getElementById('protPicker').style.display  = activeId ? 'none' : 'block';
+  telGoster();
   document.getElementById('demoProcedure').textContent = 'Omuz değerlendirmesi';
   document.getElementById('demoDate').textContent      = formatDate(surgeryDateStr) || '—';
   document.getElementById('demoDays').textContent      = daysPostOp !== null ? daysPostOp + '. gün' : '—';
@@ -2285,6 +2310,12 @@ function goNext() {
     activeId = v;
     document.getElementById('demoId').textContent = activeId;
   }
+  if (currentSection === 1 && telSor()) {
+    const rakam = (document.getElementById('telInput').value || '').replace(/\D/g, '').length;
+    if (rakam < 10 && !document.getElementById('telYok').checked) {
+      sars('telPicker'); document.getElementById('telInput').focus(); return;
+    }
+  }
   // Require side selection if missing
   if (currentSection === 1 && !activeLeg) {
     const picker = document.getElementById('sidePicker');
@@ -2341,6 +2372,7 @@ function submitForm() {
     date:          now.toLocaleDateString('tr-TR'),
     time:          now.toLocaleTimeString('tr-TR'),
     patientId:     activeId,
+    phone:         (telSor() && document.getElementById('telInput').value.trim()) || undefined,
     patientName,
     diagnosis:     selectedDiag,
     surgeryDate:   surgeryDateStr,

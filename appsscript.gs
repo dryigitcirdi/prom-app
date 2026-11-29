@@ -12,6 +12,33 @@ const DIAG_SHEETS = {
 };
 const DEFAULT_SHEET = 'PROM_Kayitlar'; // eski kayıtlar + bilinmeyen tanılar
 
+// ═══ Hasta kimliği ═══════════════════════════════════════════════════════════
+// Benzersiz kimlik PROTOKOL NO. Karşılaştırmada boşluk ve harf büyüklüğü yok
+// sayılır ("4253 7328" = "42537328"); tabloya girildiği gibi yazılır.
+// Aynı protokol + aynı taraf = aynı vaka. Karşı taraf ayrı vakadır. Taraf boş
+// olan satır her iki tarafla eşleşir (hekim tarafı sonradan girebilir).
+function protKey_(v) { return String(v == null ? '' : v).replace(/\s+/g, '').toUpperCase(); }
+function tarafKey_(v) {
+  const s = String(v == null ? '' : v).toLowerCase();
+  if (s.indexOf('sol') > -1 || s.indexOf('left') > -1) return 'sol';
+  if (s.indexOf('sağ') > -1 || s.indexOf('sag') > -1 || s.indexOf('right') > -1) return 'sag';
+  return '';
+}
+// values içinde (protokol, taraf[, dönem]) eşleşen ilk satırın dizini; yoksa -1
+function bulSatir_(values, protIdx, sideIdx, prot, side, fuIdx, fu) {
+  const p = protKey_(prot), t = tarafKey_(side);
+  if (!p) return -1;
+  for (let i = 0; i < values.length; i++) {
+    if (protKey_(values[i][protIdx]) !== p) continue;
+    const rt = tarafKey_(values[i][sideIdx]);
+    if (rt && t && rt !== t) continue;
+    if (fuIdx !== undefined && fuIdx !== null &&
+        String(values[i][fuIdx] || '').trim() !== String(fu || '').trim()) continue;
+    return i;
+  }
+  return -1;
+}
+
 // Kalça artroskopisi ayrı bir modül: kendi sayfası ve kendi PROM sütunları
 const HIP_SHEET = 'PROM_Kalca_Artroskopisi';
 const HIP_HEADERS = [
@@ -19,6 +46,8 @@ const HIP_HEADERS = [
   'Girişim Tarihi', 'Post-op Gün', 'Taraf', 'Takip',
   'VAS (0-10)', 'iHOT-12 (0-100)', 'mHHS (0-100)', 'HOS-ADL (0-100)', 'HOS-Spor (0-100)',
   'Hip-RSI (0-100)', 'SF-12 PCS', 'SF-12 MCS',
+  'Güncelleme',   // aynı dönem yeniden gönderilince üzerine yazıldığı zaman
+  'Telefon',      // ameliyat öncesi anketin başında hastadan alınır
 ];
 
 function isHip(data) {
@@ -81,13 +110,19 @@ function saveHipOpRow(data) {
   const last = sheet.getLastRow();
   let target = 0;
   if (last >= 2) {
-    const vals = sheet.getRange(2, 2, last - 1, 2).getValues(); // Hasta ID + Ad
-    const id = String(data.patientId || '').trim();
+    const vals = sheet.getRange(2, 2, last - 1, 4).getValues(); // Hasta ID, Ad, Yaş, Taraf
+    const id = protKey_(data.patientId), taraf = tarafKey_(data.side);
     const nm = String(data.patientName || '').trim().toLowerCase();
     for (let i = 0; i < vals.length; i++) {
-      const rid = String(vals[i][0] || '').trim();
+      const rid = protKey_(vals[i][0]);
       const rnm = String(vals[i][1] || '').trim().toLowerCase();
-      if ((id && rid) ? rid === id : (nm && rnm === nm)) { target = i + 2; break; }
+      if (id) {
+        if (rid !== id) continue;
+        const rt = tarafKey_(vals[i][3]);
+        if (rt && taraf && rt !== taraf) continue;   // karşı kalça ayrı vaka
+        target = i + 2; break;
+      }
+      if (!rid && nm && rnm === nm) { target = i + 2; break; }
     }
   }
   if (target) sheet.getRange(target, 1, 1, row.length).setValues([row]);
@@ -300,16 +335,17 @@ function findInsertRowIn(sheet, data, colCount, fuCol) {
   const last = sheet.getLastRow();
   if (last < 2) return null;
   const values = sheet.getRange(2, 1, last - 1, colCount).getValues();
-  const newId   = String(data.patientId || '').trim();
+  const newId   = protKey_(data.patientId);
   const newName = String(data.patientName || '').trim().toLowerCase();
   const newRank = fuRank(String(data.followup || ''));
 
   let lastMatch = -1; // hastanın son satırı (values dizini)
   let insertAt  = -1; // dönem sırası daha büyük olan ilk satırı (onun üstüne girilir)
   for (let i = 0; i < values.length; i++) {
-    const id   = String(values[i][3] || '').trim();
+    const id   = protKey_(values[i][3]);
     const name = String(values[i][4] || '').trim().toLowerCase();
-    const same = (newId && id) ? id === newId : (newName !== '' && name === newName);
+    // Protokol no varsa tek ölçüt odur; isim yalnız ikisinde de protokol yoksa kullanılır
+    const same = newId ? id === newId : (!id && newName !== '' && name === newName);
     if (!same) continue;
     lastMatch = i;
     if (insertAt === -1 && fuRank(String(values[i][fuCol] || '')) > newRank) insertAt = i;
@@ -332,6 +368,8 @@ const HEADERS = [
   // ─── Yalnız takip dönemlerinde dolar ───
   'Komplikasyon', 'Komplikasyon Not',
   'Spora Dönüş', 'Aynı Spor', 'Eski Seviye', 'Dönüş Süresi (ay)', 'Dönememe Nedeni',
+  'Güncelleme',   // aynı dönem yeniden gönderilince üzerine yazıldığı zaman
+  'Telefon',      // ameliyat öncesi anketin başında hastadan alınır
 ];
 
 function doPost(e) {
@@ -564,18 +602,33 @@ function saveToSheet(data) {
     n(data.rtsMonths), data.rtsReason || '',
   ];
 
-  // Aynı hastanın satırları dönem sırasıyla alt alta gelecek şekilde yerleştir
-  const target = findInsertRow(sheet, data);
-  let rowIdx;
-  if (target === null || target > sheet.getLastRow()) {
-    sheet.appendRow(row);
-    rowIdx = sheet.getLastRow();
-  } else {
-    sheet.insertRowsBefore(target, 1);
-    sheet.getRange(target, 1, 1, row.length).setValues([row]);
-    rowIdx = target;
+  // Aynı vakanın aynı dönemi zaten varsa yeni satır açılmaz, üzerine yazılır
+  let rowIdx = 0;
+  const sonSatir = sheet.getLastRow();
+  if (sonSatir >= 2 && protKey_(data.patientId)) {
+    const v = sheet.getRange(2, 1, sonSatir - 1, HEADERS.length).getValues();
+    const i = bulSatir_(v, 3, 8, data.patientId, data.surgeryLeg, 20, data.followup);
+    if (i > -1) {
+      rowIdx = i + 2;
+      row[3] = v[i][3];       // protokol ilk yazıldığı biçimde kalsın
+      row.push(new Date());   // Güncelleme
+      sheet.getRange(rowIdx, 1, 1, row.length).setValues([row]);
+    }
+  }
+  if (!rowIdx) {
+    // Aynı hastanın satırları dönem sırasıyla alt alta gelecek şekilde yerleştir
+    const target = findInsertRow(sheet, data);
+    if (target === null || target > sheet.getLastRow()) {
+      sheet.appendRow(row);
+      rowIdx = sheet.getLastRow();
+    } else {
+      sheet.insertRowsBefore(target, 1);
+      sheet.getRange(target, 1, 1, row.length).setValues([row]);
+      rowIdx = target;
+    }
   }
 
+  if (data.phone) sheet.getRange(rowIdx, HEADERS.length).setNumberFormat('@').setValue(String(data.phone));
   // Sütun numaraları (1-based): VAS=10, Abd=11, Flex=12, ER=15, DASH=16, Constant=17, Uyku=18, PCS=19, MCS=20
   colorVAS(sheet, rowIdx, 10, data.vas);
   colorROM(sheet, rowIdx, 11, data.rom_abduction, 150, 90);
@@ -662,17 +715,32 @@ function saveHipRow(data) {
     n(data.hip_rsi), n(data.sf12_pcs), n(data.sf12_mcs),
   ];
 
-  // Aynı hastanın satırları dönem sırasıyla alt alta
-  const target = findInsertRowIn(sheet, data, HIP_HEADERS.length, 9);
-  let rowIdx;
-  if (target === null || target > sheet.getLastRow()) {
-    sheet.appendRow(row); rowIdx = sheet.getLastRow();
-  } else {
-    sheet.insertRowsBefore(target, 1);
-    sheet.getRange(target, 1, 1, row.length).setValues([row]);
-    rowIdx = target;
+  // Aynı vakanın aynı dönemi zaten varsa üzerine yazılır
+  let rowIdx = 0;
+  const sonSatir = sheet.getLastRow();
+  if (sonSatir >= 2 && protKey_(data.patientId)) {
+    const v = sheet.getRange(2, 1, sonSatir - 1, HIP_HEADERS.length).getValues();
+    const i = bulSatir_(v, 3, 8, data.patientId, data.surgeryLeg, 9, data.followup);
+    if (i > -1) {
+      rowIdx = i + 2;
+      row[3] = v[i][3];       // protokol ilk yazıldığı biçimde kalsın
+      row.push(new Date());   // Güncelleme
+      sheet.getRange(rowIdx, 1, 1, row.length).setValues([row]);
+    }
+  }
+  if (!rowIdx) {
+    // Aynı hastanın satırları dönem sırasıyla alt alta
+    const target = findInsertRowIn(sheet, data, HIP_HEADERS.length, 9);
+    if (target === null || target > sheet.getLastRow()) {
+      sheet.appendRow(row); rowIdx = sheet.getLastRow();
+    } else {
+      sheet.insertRowsBefore(target, 1);
+      sheet.getRange(target, 1, 1, row.length).setValues([row]);
+      rowIdx = target;
+    }
   }
 
+  if (data.phone) sheet.getRange(rowIdx, HIP_HEADERS.length).setNumberFormat('@').setValue(String(data.phone));
   colorVAS(sheet, rowIdx, 11, data.vas);
   colorHip(sheet, rowIdx, 12, data.ihot12);
   colorHip(sheet, rowIdx, 13, data.mhhs);
@@ -1008,22 +1076,18 @@ function saveAclRow(data) {
   // yeni satır açmaz, o satırın hasta bölümünü yeniden yazar — hekim verisi ve
   // Vaka No korunur. Hekimin anketsiz açtığı satır da böylece kendiliğinden dolar.
   // Karşı diz ayrı bir vakadır: taraf tutmuyorsa eşleştirme yapılmaz.
-  const prot = String(data.patientId || '').trim().toUpperCase();
-  const taraf = String(data.side || '').trim().toLowerCase();
   let row = 0, yeniden = false;
   const last = sheet.getLastRow();
-  if (prot && last >= 2) {
+  if (protKey_(data.patientId) && last >= 2) {
     const v = sheet.getRange(2, 1, last - 1, ACL_HEADERS.length).getValues();
-    for (let i = 0; i < v.length; i++) {
-      if (String(v[i][2] || '').trim().toUpperCase() !== prot) continue;
-      const rt = String(v[i][14] || '').trim().toLowerCase();
-      if (rt && taraf && rt !== taraf) continue;      // karşı diz → ayrı vaka
+    const i = bulSatir_(v, 2, 14, data.patientId, data.side);   // karşı diz → ayrı vaka
+    if (i > -1) {
       row = i + 2;
-      yeniden = v[i][38] !== '' && v[i][38] !== null; // KOOS doluysa anket tekrar dolduruluyor
-      break;
+      yeniden = v[i][38] !== '' && v[i][38] !== null;           // KOOS doluysa anket tekrar dolduruluyor
     }
   }
   if (row) {
+    hasta[2] = sheet.getRange(row, 3).getValue() || hasta[2];   // protokol ilk yazıldığı biçimde kalsın
     sheet.getRange(row, 1, 1, hasta.length).setValues([hasta]);
     if (yeniden) {
       // Hangi satırın üzerine yazıldığı kayda geçsin
@@ -1038,6 +1102,7 @@ function saveAclRow(data) {
     sheet.appendRow(hasta.concat([newVakaNo_()]).concat(new Array(ACL_DOC_LEN).fill('')));
     row = sheet.getLastRow();
   }
+  if (data.phone) sheet.getRange(row, ACL_TEL_COL).setNumberFormat('@').setValue(String(data.phone));
   colorGecenGun(sheet, row, 14, data.daysSinceInjury);
   [39, 40, 41, 42, 43].forEach(function (c) { colorKoos(sheet, row, c); });
 }
@@ -1072,6 +1137,16 @@ function saveAclDoctorRow(data) {
     const keys = sheet.getRange(2, ACL_VAKA_COL, last - 1, 1).getValues();
     for (let i = 0; i < keys.length; i++) {
       if (String(keys[i][0] || '').trim() === String(data.vaka).trim()) { row = i + 2; break; }
+    }
+  }
+  // Yeni vaka: önce aynı protokol + taraf aranır (hasta anketi önce gelmiş olabilir)
+  if (!row && protKey_(data.patientId) && last >= 2) {
+    const v = sheet.getRange(2, 1, last - 1, ACL_HEADERS.length).getValues();
+    const i = bulSatir_(v, 2, 14, data.patientId, data.side);
+    if (i > -1) {
+      row = i + 2;
+      if (!v[i][3] && data.name) sheet.getRange(row, 4).setValue(data.name);
+      if (!v[i][14] && data.side) sheet.getRange(row, 15).setValue(data.side);
     }
   }
   if (!row) {
@@ -1282,20 +1357,16 @@ function saveRcRow(data) {
 
   // Bir protokol no + bir taraf = bir vaka. Aynı omuz için gelen ikinci anket
   // yeni satır açmaz, satırı yeniden yazar. Karşı omuz ayrı vakadır.
-  const prot = data.patientId, taraf = String(data.side || '').trim().toLowerCase();
   let row = 0;
   const last = sheet.getLastRow();
-  if (prot && last >= 2) {
+  if (protKey_(data.patientId) && last >= 2) {
     const v = sheet.getRange(2, 1, last - 1, RC_HEADERS.length).getValues();
-    for (let i = 0; i < v.length; i++) {
-      if (String(v[i][2] || '').trim().toUpperCase() !== prot) continue;
-      const rt = String(v[i][11] || '').trim().toLowerCase();
-      if (rt && taraf && rt !== taraf) continue;
-      row = i + 2; break;
-    }
+    const i = bulSatir_(v, 2, 11, data.patientId, data.side);
+    if (i > -1) row = i + 2;
   }
   let yeniKayit = false;
   if (row) {
+    hasta[2] = sheet.getRange(row, 3).getValue() || hasta[2];   // protokol ilk yazıldığı biçimde kalsın
     sheet.getRange(row, 1, 1, hasta.length).setValues([hasta]);
     sheet.getRange(row, hasta.length + 2, 1, ek.length).setValues([ek]);   // Vaka No atlanır
   } else {
@@ -1316,6 +1387,8 @@ function saveRcRow(data) {
     try { aynalaUyku_(data); } catch (err) {}
   }
 
+  // Hastanın verdiği telefon vakaya yazılır (boş gelirse hekimin girdiği kalır)
+  if (data.phone) sheet.getRange(row, RC_TEL_COL).setNumberFormat('@').setValue(String(data.phone));
   colorSure(sheet, row, 16, data.durationMonths);
   colorEnj(sheet, row, 27, data.injections, data.injectionTiming);
   [33, 34, 35, 36, 37, 38, 39].forEach(function (c) { colorKoos(sheet, row, c); });   // ASES + 6 WORC
@@ -1346,6 +1419,17 @@ function saveRcDoctorRow(data) {
     const keys = sheet.getRange(2, RC_VAKA_COL, last - 1, 1).getValues();
     for (let i = 0; i < keys.length; i++) {
       if (String(keys[i][0] || '').trim() === String(data.vaka).trim()) { row = i + 2; break; }
+    }
+  }
+  // Vaka numarası yoksa (yeni vaka) önce aynı protokol + taraf aranır: hasta anketi
+  // önce gelmiş olabilir. Bulunursa yeni satır açılmaz, hekim bölümü oraya yazılır.
+  if (!row && protKey_(data.patientId) && last >= 2) {
+    const v = sheet.getRange(2, 1, last - 1, RC_HEADERS.length).getValues();
+    const i = bulSatir_(v, 2, 11, data.patientId, data.side);
+    if (i > -1) {
+      row = i + 2;
+      if (!v[i][3] && data.name) sheet.getRange(row, 4).setValue(data.name);
+      if (!v[i][11] && data.side) sheet.getRange(row, 12).setValue(data.side);
     }
   }
   if (!row) {

@@ -57,6 +57,11 @@
     .pick-btn { flex: 1; padding: 12px 4px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
                 border: 2px solid var(--border); background: white; color: var(--text); transition: all .15s; -webkit-tap-highlight-color: transparent; }
     .pick-btn.on { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+    .pick-inp { width: 100%; padding: 13px 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 16px;
+                background: white; color: var(--text); outline: none; }
+    .pick-inp:focus { border-color: var(--primary); }
+    .pick-chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .pick-chk input { width: 18px; height: 18px; }
     @keyframes shake { 0%,100% { transform: translateX(0);} 20%,60% { transform: translateX(-6px);} 40%,80% { transform: translateX(6px);} }
 
     /* VAS */
@@ -192,6 +197,19 @@
         </div>
         <div class="pick-note">Takip randevunuzu kaçırdıysanız ve geçmiş bir dönemi sonradan dolduruyorsanız, o dönemi seçebilirsiniz.</div>
       </div>
+      <!-- Protokol no linkte yoksa sorulur — kayıt ve takipler bu numarayla eşleşir -->
+      <div class="pick" id="protPick" style="display:none">
+        <div class="pick-title">Protokol numaranız</div>
+        <input class="pick-inp" id="protInput" type="text" placeholder="Protokol / dosya no" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <div class="pick-note">Hastane kaydınızdaki protokol / dosya numarası. Önceki değerlendirmenizle eşleşmesi için gerekli.</div>
+      </div>
+      <!-- Telefon: yalnız ameliyat öncesinde sorulur; takip anketleri WhatsApp'tan gider -->
+      <div class="pick" id="telPick" style="display:none">
+        <div class="pick-title">Cep telefonunuz</div>
+        <input class="pick-inp" id="telInput" type="tel" inputmode="tel" placeholder="05XX XXX XX XX" autocomplete="tel">
+        <label class="pick-chk"><input type="checkbox" id="telYok"> Telefon numarası vermek istemiyorum</label>
+        <div class="pick-note">Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Numaranız yalnızca bu amaçla kullanılır.</div>
+      </div>
       <div class="pick" id="sidePicker">
         <div class="pick-title">Hangi kalçanız değerlendiriliyor?</div>
         <div class="pick-btns">
@@ -314,8 +332,11 @@ function updateVAS(v) {
 vasSlider.addEventListener('input', e => updateVAS(e.target.value));
 
 // ── Bilgiler ──────────────────────────────────────────────────────────────────
+let activeId = String(patientId || '').trim().toUpperCase();
+function telGoster() { document.getElementById('telPick').style.display = selectedFU === 'Pre-op' ? '' : 'none'; }
 function selectFU(seg) {
   selectedFU = seg;
+  if (document.getElementById('telPick')) telGoster();
   FU_BTNS.forEach((s, i) => document.getElementById('fuBtn' + i).classList.toggle('on', s === seg));
   document.getElementById('chipFU').textContent = FU_GORUNEN(seg);
 }
@@ -821,7 +842,20 @@ function showSection(n) {
   if (n === 8) buildSf12();
 }
 
+function sars(el) { el.style.animation = 'none'; el.offsetHeight; el.style.animation = 'shake 0.35s ease'; }
 function goNext() {
+  // Protokol no zorunlu: kayıt ve takipler bu numarayla aynı hastaya bağlanır
+  if (currentSection === 1 && !activeId) {
+    const v = (document.getElementById('protInput').value || '').trim().toUpperCase();
+    if (v.length < 4) { sars(document.getElementById('protPick')); document.getElementById('protInput').focus(); return; }
+    activeId = v;
+  }
+  if (currentSection === 1 && selectedFU === 'Pre-op') {
+    const rakam = (document.getElementById('telInput').value || '').replace(/\D/g, '').length;
+    if (rakam < 10 && !document.getElementById('telYok').checked) {
+      sars(document.getElementById('telPick')); document.getElementById('telInput').focus(); return;
+    }
+  }
   if (currentSection === 1 && !activeSide) {
     const p = document.getElementById('sidePicker');
     p.style.animation = 'none'; p.offsetHeight; p.style.animation = 'shake 0.35s ease';
@@ -867,7 +901,8 @@ function submitForm() {
     timestamp:    now.toISOString(),
     date:         now.toLocaleDateString('tr-TR'),
     time:         now.toLocaleTimeString('tr-TR'),
-    patientId, patientName,
+    patientId: activeId, patientName,
+    phone: (selectedFU === 'Pre-op' && document.getElementById('telInput').value.trim()) || undefined,
     diagnosis:    'Kalça Artroskopisi',
     surgeryDate:  surgeryDateStr,
     daysPostOp:   daysPostOp !== null ? daysPostOp : '',
@@ -912,6 +947,8 @@ document.getElementById('chipDays').textContent    = daysPostOp !== null ? daysP
 updateVAS(5);
 selectFU(selectedFU);
 if (activeSide) selectSide(activeSide); else document.getElementById('chipSide').textContent = '—';
+document.getElementById('protPick').style.display = activeId ? 'none' : '';
+telGoster();
 showSection(0);
 </script>
 </body>

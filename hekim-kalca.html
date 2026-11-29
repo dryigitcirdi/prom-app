@@ -571,7 +571,7 @@ let CASES = [], LOADED = false, LOADING = false;
 function build(ops, proms) {
   const by = new Map();
   (ops || []).slice(1).forEach(r => {
-    const id = txt(r[1]), key = (id || txt(r[2])).toUpperCase();
+    const id = txt(r[1]), key = (id ? id.replace(/\s+/g, '') : txt(r[2])).toUpperCase();
     if (!key) return;
     const a = parseT(r[15]), be = parseT(r[16]);
     by.set(key, {
@@ -585,11 +585,13 @@ function build(ops, proms) {
   });
   // Cerrahi kaydı olmadan anket dolduran hasta da görünsün — veri kaybolmasın
   (proms || []).slice(1).forEach(r => {
-    const id = txt(r[3]), key = (id || txt(r[4])).toUpperCase();
+    const id = txt(r[3]), key = (id ? id.replace(/\s+/g, '') : txt(r[4])).toUpperCase();
     if (!key) return;
     if (!by.has(key)) by.set(key, { key, id, name: txt(r[4]), age: null, side: /sol/i.test(txt(r[8])) ? 'Sol' : (txt(r[8]) ? 'Sağ' : ''),
       surgery: dayStr(r[6]), ce: null, alpha: null, fai: '', clbPre: '', traction: null, clbIntra: '', a: null, b: null,
       anchors: [], proc: '', notes: '', phone: '', op: false, fu: {} });
+    // Hastanın ameliyat öncesi ankette verdiği telefon (sütun 20) — hekim girmediyse kullanılır
+    if (!by.get(key).phone && txt(r[19])) by.get(key).phone = txt(r[19]);
     const seg = txt(r[9]);
     if (!seg) return;
     by.get(key).fu[seg] = { date: dayStr(r[1]), vas: num(r[10]), ihot: num(r[11]), mhhs: num(r[12]),
@@ -1033,7 +1035,7 @@ async function save() {
   try {
     const j = await api({ action: 'hipOp', data: JSON.stringify(payload) });
     if (!j || j.status !== 'ok') throw new Error((j && j.message) || 'Kaydedilemedi');
-    const key = cur.id.toUpperCase(), old = find(key);
+    const key = cur.id.replace(/\s+/g, '').toUpperCase(), old = find(key);
     const rec = Object.assign({}, cur, { key, op: true, fu: old ? old.fu : {} });
     if (old) CASES[CASES.indexOf(old)] = rec; else CASES.unshift(rec);
     DIRTY = false;
