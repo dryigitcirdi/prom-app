@@ -853,7 +853,7 @@ function renderEdit(p) {
       </div>
       <div class="field"><span class="lbl">Taraf <em>*</em></span>${segHTML('f:side', [['Sağ', 'Sağ kalça'], ['Sol', 'Sol kalça']], cur.side)}</div>
       ${f('cerrah', 'Ameliyatı yapan cerrah', 'list="cerrahList" autocomplete="off" placeholder="örn. Dr. Barış Kocaoğlu"')}
-      <datalist id="cerrahList">${((KIM && KIM.cerrahlar) || []).map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+      <datalist id="cerrahList">${[...new Set([...((KIM && KIM.cerrahlar) || []), ...((KIM && KIM.cerrahOneri) || [])])].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
       ${f('phone', 'Telefon', 'type="tel" inputmode="tel" autocomplete="off" placeholder="0532 000 00 00"')}
       <div class="note" style="margin-top:-6px">Takip anketleri WhatsApp ile bu numaraya gider.</div>
     </section>

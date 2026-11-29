@@ -559,7 +559,7 @@ function doGet(e) {
   if (e.parameter.action === 'whoami') {
     const kim = kimlik_(e);
     if (!kim) return unauthorized_();
-    return ContentService.createTextOutput(JSON.stringify(Object.assign({ status: 'ok' }, kim)))
+    return ContentService.createTextOutput(JSON.stringify(Object.assign({ status: 'ok', cerrahOneri: cerrahOneri_() }, kim)))
       .setMimeType(ContentService.MimeType.JSON);
   }
   if (e.parameter.action === 'newlink') {
@@ -997,6 +997,47 @@ function kimlik_(e) {
   }
   return null;
 }
+// Cerrah alanına öneri: sayfadaki bütün araştırmacıların cerrah listeleri
+function cerrahOneri_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ARS_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const set = {};
+  sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues().forEach(function (r) {
+    String(r[0] || '').split(/[,;]/).forEach(function (x) { x = x.trim(); if (x) set[x] = 1; });
+  });
+  return Object.keys(set).sort();
+}
+
+// E-Tablo menüsü: kodu boş araştırmacılara kod üretir. Kodlar yalnız tabloda durur;
+// ana araştırmacı menüyü kendisi çalıştırır ve kodu ilgili kişiye kendisi iletir.
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('PROM')
+    .addItem('Boş kodlara kod üret', 'kodUret')
+    .addToUi();
+}
+function kodUret() {
+  const sh = arsSheet_();
+  const last = sh.getLastRow();
+  if (last < 2) return;
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';           // karışan I, O, 0, 1 yok
+  const v = sh.getRange(2, 1, last - 1, 2).getValues();
+  const var_ = {}; v.forEach(function (r) { if (r[0]) var_[String(r[0]).trim()] = 1; });
+  let n = 0;
+  for (let i = 0; i < v.length; i++) {
+    if (String(v[i][0] || '').trim() || !String(v[i][1] || '').trim()) continue;   // kodu olan / adı boş satır
+    let k = '';
+    do {
+      const b = Utilities.getUuid().replace(/-/g, '');
+      k = '';
+      for (let j = 0; j < 8; j++) k += A.charAt(parseInt(b.substr(j * 2, 2), 16) % A.length);
+    } while (var_[k]);
+    var_[k] = 1;
+    sh.getRange(i + 2, 1).setNumberFormat('@').setValue(k);
+    n++;
+  }
+  SpreadsheetApp.getUi().alert(n ? n + ' kişiye kod üretildi. Kodu ilgili kişiye kendiniz iletin.' : 'Kodu boş araştırmacı yok.');
+}
+
 function izinli_(e, modul) {
   const k = kimlik_(e);
   if (!k) return null;
