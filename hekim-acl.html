@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="app-surum" content="2026-12-02b">
+<meta name="app-surum" content="2026-12-02c">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Hekim Girişi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -1017,9 +1017,11 @@ function renderFields() {
       <input class="inp" id="f_doctor" placeholder="Adınız" value="${esc(A.doctor || '')}"
              oninput="A.doctor=this.value;localStorage.setItem(DOC_KEY,this.value)"></div>
     <div class="f"><div class="f-t">Ameliyatı yapan cerrah</div>
-      <input class="inp" id="f_surgeon" list="cerrahList" placeholder="örn. Dr. Barış Kocaoğlu"
-             value="${esc(A.surgeon || '')}" oninput="A.surgeon=this.value">
-      <datalist id="cerrahList">${[...new Set([...((KIM && KIM.cerrahlar) || []), ...((KIM && KIM.cerrahOneri) || [])])].map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+      <div class="chips">${cerrahL().map(c => `<button class="chip${A.surgeon === c && !cDiger ? ' on' : ''}" data-c="${esc(c)}"
+        onclick="cerrahSec(this.dataset.c)">${esc(c)}</button>`).join('')}
+        <button class="chip${cDiger ? ' on' : ''}" onclick="cerrahSec('__diger')">Başka cerrah</button></div>
+      ${cDiger ? `<input class="inp" style="margin-top:9px" placeholder="Cerrahın adı" autocomplete="off"
+        value="${esc(cerrahL().indexOf(A.surgeon) > -1 ? '' : (A.surgeon || ''))}" oninput="A.surgeon=this.value.trim()">` : ''}</div>
     <div class="f"><div class="f-t">Hasta telefonu</div>
       <input class="inp" id="f_phone" type="tel" inputmode="tel" placeholder="05XX XXX XX XX"
              value="${esc(A.phone || '')}" oninput="A.phone=this.value"></div>
@@ -1031,6 +1033,18 @@ function renderFields() {
     `</div>`).join('');
 }
 
+// Cerrah: bilinen cerrahlar dokunarak seçilir; listede yoksa "Başka cerrah" ile yazılır
+let cDiger = false;
+function cerrahL() {
+  const L = [...new Set([...((KIM && KIM.cerrahlar) || []), ...((KIM && KIM.cerrahOneri) || [])])];
+  if (A.surgeon && L.indexOf(A.surgeon) < 0 && !cDiger) L.push(A.surgeon);
+  return L;
+}
+function cerrahSec(v) {
+  if (v === '__diger') { cDiger = !cDiger; if (cDiger) A.surgeon = ''; }
+  else { cDiger = false; A.surgeon = A.surgeon === v ? '' : v; }
+  renderFields();
+}
 function setV(k, v) { setIn(A, k, v); }
 function pick(k, o, multi) {
   pickIn(A, k, o, multi);

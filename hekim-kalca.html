@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="app-surum" content="2026-12-02b">
+<meta name="app-surum" content="2026-12-02c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f3">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -181,6 +181,16 @@ textarea.inp{height:auto;min-height:96px;padding:14px 16px;resize:vertical;line-
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .note{font-size:12px;color:var(--mute);margin:7px 2px 0}
 .divider{height:1px;background:var(--hair2);margin:18px 0}
+.cchips{display:flex;flex-wrap:wrap;gap:8px}
+.cchip{min-height:46px;padding:0 16px;border-radius:13px;border:1px solid var(--hair);background:#fff;font-weight:560;font-size:15px;
+  transition:all .25s var(--ease);letter-spacing:-.01em}
+.cchip:active{transform:scale(.96)}
+.cchip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.cchip.ghost{background:transparent;color:var(--mute);border-style:dashed}
+.cchip.ghost.on{background:var(--bg2);color:var(--ink);border-style:solid;border-color:var(--hair)}
+/* yazarken klavye açıkken alt çubuk metnin üstüne binmesin */
+body.yaziyor .bar{transform:translateY(120%)}
+.bar{transition:transform .3s var(--ease)}
 
 /* gösterge (CE / alfa) */
 .gauge{margin-bottom:6px}
@@ -879,7 +889,7 @@ function renderEdit(p) {
   el('main').innerHTML = `
     <nav class="pills" id="pills">
       <button class="pill on" data-to="s1">Hasta</button><button class="pill" data-to="s2">Görüntüleme</button>
-      <button class="pill" data-to="s3">Artroskopi</button><button class="pill" data-to="s4">Labrum</button><button class="pill" data-to="s5">Not</button>
+      <button class="pill" data-to="s3">Artroskopi</button><button class="pill" data-to="s4">Labrum</button><button class="pill" data-to="s5">Not</button><button class="pill" data-to="s6">Takip</button>
     </nav>
 
     <section class="sec card enter" id="s1">
@@ -892,8 +902,7 @@ function renderEdit(p) {
         ${f('surgery', 'Ameliyat tarihi', 'type="date"')}
       </div>
       <div class="field"><span class="lbl">Taraf <em>*</em></span>${segHTML('f:side', [['Sağ', 'Sağ kalça'], ['Sol', 'Sol kalça']], cur.side)}</div>
-      ${f('cerrah', 'Ameliyatı yapan cerrah', 'list="cerrahList" autocomplete="off" placeholder="örn. Dr. Barış Kocaoğlu"')}
-      <datalist id="cerrahList">${[...new Set([...((KIM && KIM.cerrahlar) || []), ...((KIM && KIM.cerrahOneri) || [])])].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+      <div class="field"><span class="lbl">Ameliyatı yapan cerrah</span><div id="cerrahBox"></div></div>
       ${f('phone', 'Telefon', 'type="tel" inputmode="tel" autocomplete="off" placeholder="0532 000 00 00"')}
       <div class="note" style="margin-top:-6px">Takip anketleri WhatsApp ile bu numaraya gider.</div>
     </section>
@@ -934,7 +943,13 @@ function renderEdit(p) {
       <div class="sec-h"><span class="sec-n">05</span><span class="sec-t">Not</span></div>
       <textarea class="inp" id="f_notes" data-k="notes" placeholder="Kondral lezyon, kapsül yönetimi, ek işlem…">${esc(cur.notes)}</textarea>
     </section>
-    <div class="pad-b"></div>
+
+    <section class="sec card enter" id="s6" style="animation-delay:260ms">
+      <div class="sec-h"><span class="sec-n">06</span><span class="sec-t">Takip ve anket</span><span class="sec-s">QR · WhatsApp</span></div>
+      ${isNew ? '<p class="note" style="margin:0">Kaydettiğinizde vaka açılır; ameliyat öncesi anketin QR kodu ve takip dönemleri burada görünür.</p>'
+              : `<div class="tline">${FU.map(f => nodeHTML(find(cur.key) || cur, f)).join('')}</div>`}
+    </section>
+    <div class="pad-b" style="height:calc(150px + var(--sb))"></div>
 
     <div class="bar"><div class="bar-in">
       <button class="btn sec" style="flex:0 0 auto" onclick="leaveEdit()">Vazgeç</button>
@@ -948,6 +963,7 @@ function renderEdit(p) {
   }));
   el('f_traction').addEventListener('input', e => { cur.traction = num(e.target.value); DIRTY = true; tracNote(); });
   Object.keys(GAUGES).forEach(bindGauge);
+  cerrahDiger = false; cerrahCiz();
   tracNote(); drawConcord(); drawClock();
   spy();
   window.scrollTo(0, 0);
@@ -967,7 +983,28 @@ function spy() {
     const on = pills.find(p => p.dataset.to === en.target.id);
     on && on.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   }), { rootMargin: '-35% 0px -60% 0px' });
-  ['s1', 's2', 's3', 's4', 's5'].forEach(id => io.observe(el(id)));
+  ['s1', 's2', 's3', 's4', 's5', 's6'].forEach(id => io.observe(el(id)));
+}
+
+// — Cerrah seçimi: bilinen cerrahlar dokunarak seçilir, listede yoksa "Başka" ile yazılır —
+let cerrahDiger = false;
+function cerrahlar() {
+  const L = [...new Set([...((KIM && KIM.cerrahlar) || []), ...((KIM && KIM.cerrahOneri) || [])])];
+  if (cur.cerrah && L.indexOf(cur.cerrah) < 0) L.push(cur.cerrah);
+  return L;
+}
+function cerrahCiz() {
+  const box = el('cerrahBox'); if (!box) return;
+  const L = cerrahlar();
+  box.innerHTML = `<div class="cchips">${L.map(c => `<button type="button" class="cchip${cur.cerrah === c && !cerrahDiger ? ' on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
+      <button type="button" class="cchip ghost${cerrahDiger ? ' on' : ''}" data-c="__diger">Başka cerrah</button></div>
+    ${cerrahDiger ? `<input class="inp" id="f_cerrahDiger" style="margin-top:10px" placeholder="Cerrahın adı" autocomplete="off" value="${esc(L.indexOf(cur.cerrah) > -1 ? '' : cur.cerrah)}">` : ''}`;
+  box.querySelectorAll('.cchip').forEach(b => b.onclick = () => {
+    const v = b.dataset.c; buz(); DIRTY = true;
+    if (v === '__diger') { cerrahDiger = !cerrahDiger; if (cerrahDiger) cur.cerrah = ''; cerrahCiz(); if (cerrahDiger) el('f_cerrahDiger').focus(); return; }
+    cerrahDiger = false; cur.cerrah = cur.cerrah === v ? '' : v; cerrahCiz();
+  });
+  const d = el('f_cerrahDiger'); if (d) d.oninput = () => { cur.cerrah = d.value.trim(); DIRTY = true; };
 }
 
 // — CE / alfa göstergesi —
@@ -1254,6 +1291,15 @@ async function shareLink() {
   else copyLink();
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+// Yazarken alt çubuk gizlenir (iPhone'da klavye açılınca metnin üstüne biniyor)
+document.addEventListener('focusin', e => {
+  if (e.target.matches && e.target.matches('textarea, input:not([type=range])') && VIEW === 'edit') document.body.classList.add('yaziyor');
+});
+document.addEventListener('focusout', () => setTimeout(() => {
+  const a = document.activeElement;
+  if (!a || !a.matches || !a.matches('textarea, input:not([type=range])')) document.body.classList.remove('yaziyor');
+}, 60));
 
 // ═══ Açılış ═════════════════════════════════════════════════════════════════
 (function boot() {
