@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Hekim Girişi</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="img/app/acl-180.png">
+<link rel="apple-touch-icon" href="img/app/hekim-180.png">
+<link rel="icon" href="img/app/hekim-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Hekim">
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#f5f5f3">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -162,19 +166,128 @@ textarea.inp{min-height:76px;resize:vertical}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
 .toast.bad{border-color:var(--bad);color:#fca5a5}
 [hidden]{display:none!important}
+
+/* ═══ TASARIM KATMANI — kalça modülüyle aynı dil (açık zemin, kömür, elektrik mavisi) ═══ */
+:root{
+  --bg:#f5f5f3; --bg2:#ececea; --card:#ffffff; --card2:#f7f7f5;
+  --line:rgba(11,11,12,.09); --text:#0b0b0c; --muted:#86868f; --accent:#1f5cff;
+  --ok:#0f8a4f; --warn:#a35d00; --bad:#c80f3c; --ink:#0b0b0c;
+  --sh1:0 1px 2px rgba(11,11,12,.04),0 10px 28px -14px rgba(11,11,12,.14);
+  --sh2:0 2px 8px rgba(11,11,12,.05),0 28px 64px -26px rgba(11,11,12,.26);
+  --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.45,.64,1);
+  --mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{font-family:'Geist',-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;letter-spacing:-.003em}
+body::before{content:'';position:fixed;top:-20vh;right:-25vw;width:80vw;height:80vw;max-width:640px;max-height:640px;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 60% 40%,rgba(91,140,255,.15),transparent 62%),radial-gradient(circle at 30% 70%,rgba(190,194,202,.28),transparent 60%);filter:blur(30px)}
+main{position:relative;z-index:1}
+.silver{background:linear-gradient(180deg,#8f939b,#c9ccd2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}
+.eyebrow::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(31,92,255,.14)}
+
+/* kilit */
+#lock{background:var(--bg);overflow:hidden}
+.lk-orb{position:absolute;width:560px;height:560px;border-radius:50%;top:-200px;right:-220px;filter:blur(46px);pointer-events:none;
+  background:radial-gradient(circle at 35% 35%,rgba(91,140,255,.42),transparent 58%),radial-gradient(circle at 65% 70%,rgba(185,189,198,.55),transparent 60%);
+  animation:lkF 16s ease-in-out infinite}
+.lk-orb.b{top:auto;right:auto;bottom:-260px;left:-240px;animation-duration:22s;animation-direction:reverse;opacity:.7}
+@keyframes lkF{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,24px) scale(1.06)}}
+.lockbox{position:relative;max-width:340px}
+.lockbox .mark{width:84px;height:84px;margin:0 auto 22px;display:block;background:none;box-shadow:none;border-radius:0}
+.lk-arc{stroke-dashoffset:190;animation:lkD 1.2s var(--ease) .2s forwards}
+@keyframes lkD{to{stroke-dashoffset:0}}
+.lockbox h1{font-size:36px;font-weight:700;letter-spacing:-.05em;line-height:1.02}
+.lockbox p{font-size:14.5px;margin:12px 0 24px}
+#pin{height:60px;padding:0 16px;font-family:var(--mono);font-size:22px;letter-spacing:.3em;border-radius:18px;
+  border:1px solid var(--line);background:rgba(255,255,255,.85);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  transition:border-color .2s,box-shadow .2s}
+#pin::placeholder{font-family:'Geist',sans-serif;letter-spacing:0;font-size:16px;color:#b9b9c0}
+#pin:focus{border-color:rgba(31,92,255,.5);box-shadow:0 0 0 5px rgba(31,92,255,.12)}
+.lk-go{width:100%;margin-top:12px;height:54px}
+
+/* üst çubuk */
+header{background:rgba(245,245,243,.74);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+.htitle{font-size:20px;font-weight:680;letter-spacing:-.035em}
+.hsub{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--muted)}
+.iconbtn{background:#fff;border:1px solid var(--line);color:var(--ink);transition:transform .2s var(--ease)}
+.iconbtn:active{background:var(--bg2);transform:scale(.94)}
+
+/* modül sekmeleri — segment */
+.brtabs{display:flex;gap:0;padding:4px;background:var(--bg2);border-radius:15px;margin-bottom:16px}
+.brtab{flex:1;border:0;background:transparent;border-radius:11px;padding:11px 6px;color:var(--muted);font-weight:580;font-size:14.5px;
+  transition:color .25s,background .35s var(--ease),box-shadow .35s var(--ease)}
+.brtab.on{background:#fff;border:0;color:var(--ink);box-shadow:0 1px 2px rgba(11,11,12,.08),0 6px 16px -6px rgba(11,11,12,.18)}
+
+/* arama, yeni vaka */
+.search{height:48px;border:1px solid var(--line);background:rgba(255,255,255,.85);border-radius:14px;transition:border-color .2s,box-shadow .2s}
+.search:focus,.inp:focus{border-color:rgba(31,92,255,.5);box-shadow:0 0 0 4px rgba(31,92,255,.12)}
+.newbtn{background:linear-gradient(180deg,#26262b,#0b0b0c);color:#fff;border:0;border-radius:15px;padding:14px;font-weight:600;font-size:15px;
+  box-shadow:0 12px 28px -14px rgba(11,11,12,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.newbtn:active{background:#0b0b0c;transform:scale(.98)}
+#newBox{background:#fff;border:1px solid rgba(11,11,12,.05);box-shadow:var(--sh1);border-radius:22px;padding:18px}
+
+/* vaka kartı */
+.case{background:#fff;border:1px solid rgba(11,11,12,.05);border-radius:20px;box-shadow:var(--sh1);padding:16px 17px;
+  transition:transform .35s var(--ease),box-shadow .35s var(--ease);animation:rise .5s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.case:active{transform:scale(.985);background:#fff}
+@media (hover:hover){.case:hover{transform:translateY(-2px);box-shadow:var(--sh2)}}
+.case-name{font-weight:640;letter-spacing:-.025em}
+.case-meta b{color:var(--ink);font-weight:580}
+.pill{font-family:var(--mono);font-weight:500;font-size:10px;letter-spacing:.06em}
+.p-wait{background:#fff1d9;color:#a35d00}
+.p-done{background:#e3f5ec;color:#0f8a4f}
+.p-new{background:#e9f0ff;color:#1f5cff}
+.p-op{background:#efeaff;color:#5b3fd6}
+.empty{color:var(--muted)}
+.empty .big{filter:grayscale(1);opacity:.5}
+
+/* özet ve form */
+.summary{background:#fff;border:1px solid rgba(11,11,12,.05);box-shadow:var(--sh1);border-radius:22px;padding:18px}
+.sum-head,.sum-k,.sec-h{font-family:var(--mono);font-weight:500;letter-spacing:.12em}
+.sum-v{font-weight:560}
+.sum-warn{color:#a35d00}
+.sum-edit{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.ro{border-top-color:var(--line)}
+.f-t{font-weight:580}
+.chip{background:#fff;border:1px solid var(--line);border-radius:12px;font-weight:520;transition:all .25s var(--ease)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.inp{background:#fff;border:1px solid var(--line);height:auto;min-height:48px;border-radius:13px;transition:border-color .2s,box-shadow .2s}
+
+/* kaydet çubuğu, düğmeler, bildirim */
+.savebar{background:rgba(245,245,243,.82);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--line)}
+.sw{background:#d9d9de}
+.save{background:linear-gradient(180deg,#26262b,#0b0b0c);border-radius:15px;font-weight:600;
+  box-shadow:0 12px 28px -14px rgba(11,11,12,.6),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .2s var(--ease)}
+.qr-box{border:1px solid rgba(11,11,12,.05);box-shadow:var(--sh2);border-radius:24px}
+.qr-b{background:linear-gradient(180deg,#26262b,#0b0b0c);border-radius:14px}
+.qr-b.alt{background:var(--bg);color:var(--ink)}
+.qr-b.wa{background:#25d366;color:#07321a}
+.qr-d.on{background:var(--ink);border-color:var(--ink)}
+.toast{background:var(--ink);border:0;color:#fff;border-radius:999px;box-shadow:var(--sh2)}
+.toast.bad{background:var(--bad);color:#fff}
+.err{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 </style>
 </head>
 <body>
 
 <div id="lock">
+  <div class="lk-orb"></div><div class="lk-orb b"></div>
   <div class="lockbox">
-    <div class="mark"><svg viewBox="0 0 40 40" fill="none">
-      <path d="M11 31 L29 9" stroke="#fff" stroke-width="5.2" stroke-linecap="round"/>
-      <path d="M29 30 L12 10" stroke="#3b82f6" stroke-width="5.2" stroke-linecap="round"/>
-    </svg></div>
-    <h1>Hekim Girişi</h1>
-    <p>Hastanın doldurduğu değerlendirmeyi klinik verilerle tamamlayın.</p>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+    <svg class="mark" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="44" fill="none" stroke="#e7e8eb" stroke-width="12"/>
+      <circle cx="60" cy="60" r="44" fill="none" stroke="#1f5cff" stroke-width="12" stroke-linecap="round"
+        stroke-dasharray="190 300" transform="rotate(-90 60 60)" class="lk-arc"/>
+      <circle cx="60" cy="60" r="20" fill="#0b0b0c"/>
+    </svg>
+    <div class="eyebrow">Omuz · ACL · Kalça</div>
+    <h1>Hekim <span class="silver">girişi</span></h1>
+    <p>Vaka açın, klinik verileri girin, hastaya QR okutun ya da WhatsApp'tan anket gönderin.</p>
+    <!-- Kod harf de içerebilir (araştırmacı kodları 8 karakter) — rakam klavyesi açılmasın -->
+    <input id="pin" type="password" inputmode="text" autocapitalize="characters" autocomplete="off"
+           spellcheck="false" maxlength="24" placeholder="Erişim kodu">
+    <button class="save lk-go" onclick="tryPin()">Giriş</button>
     <div class="err" id="pinErr"></div>
   </div>
 </div>
@@ -194,6 +307,7 @@ textarea.inp{min-height:76px;resize:vertical}
   <div class="brtabs" id="brTabs">
     <button class="brtab on" data-b="rc"  onclick="setBranch('rc')">Omuz</button>
     <button class="brtab"    data-b="acl" onclick="setBranch('acl')">ACL</button>
+    <button class="brtab"    data-b="kalca" onclick="gitKalca()">Kalça</button>
   </div>
   <input class="search" id="q" placeholder="Hasta ara…" oninput="renderList()">
   <button class="newbtn" onclick="toggleNew()">+ Hasta anketsiz vaka aç</button>
@@ -269,7 +383,12 @@ async function api(params, tries) {
 
 // ─── kilit ───
 el('pin').addEventListener('keydown', e => { if (e.key === 'Enter') tryPin(); });
-el('pin').addEventListener('input', e => { if (e.target.value.length >= 4) tryPin(); });
+// Kod 4 rakamlı PIN de olabilir 8 harfli araştırmacı kodu da: yazma durunca dene
+let pinT = null;
+el('pin').addEventListener('input', e => {
+  clearTimeout(pinT); el('pinErr').textContent = '';
+  if (e.target.value.trim().length >= 4) pinT = setTimeout(tryPin, 900);
+});
 
 // Giriş yapan: ana araştırmacı ya da Araştırmacılar sayfasındaki uydu araştırmacı
 let KIM = null;
@@ -277,16 +396,22 @@ const protK = s => String(s == null ? '' : s).replace(/\s+/g, '').toUpperCase();
 const tarafK = s => /sol|left/i.test(s || '') ? 'sol' : (/sa[gğ]|right/i.test(s || '') ? 'sag' : '');
 const kimEk = () => KIM && KIM.rol === 'uydu' ? ' · ' + KIM.ad : '';
 
+let pinMesgul = false;
 async function tryPin() {
   const v = el('pin').value.trim();
-  if (v.length < 4) return;
+  if (v.length < 4 || pinMesgul) return;
+  pinMesgul = true; clearTimeout(pinT);
   el('pinErr').textContent = 'Kontrol ediliyor…';
   localStorage.setItem(PIN_KEY, v);
   try {
     KIM = await api({ action: 'whoami' }, 2);
-    const izin = { rc: KIM.moduller.indexOf('omuz') > -1, acl: KIM.moduller.indexOf('acl') > -1 };
-    if (!izin.rc && !izin.acl) throw new Error('MODUL');
+    const izin = { rc: KIM.moduller.indexOf('omuz') > -1, acl: KIM.moduller.indexOf('acl') > -1,
+                   kalca: KIM.moduller.indexOf('kalca') > -1 };
+    // Yalnız kalça yetkisi olan doğrudan kalça modülüne
+    if (!izin.rc && !izin.acl) { if (izin.kalca) { location.replace('hekim-kalca.html'); return; } throw new Error('MODUL'); }
     [...document.querySelectorAll('.brtab')].forEach(t => { t.hidden = !izin[t.dataset.b]; });
+    if (ILK_SEKME && izin[ILK_SEKME]) brk = ILK_SEKME;
+    [...document.querySelectorAll('.brtab')].forEach(t => t.classList.toggle('on', t.dataset.b === brk));
     if (!izin[brk]) {
       brk = izin.rc ? 'rc' : 'acl';
       [...document.querySelectorAll('.brtab')].forEach(t => t.classList.toggle('on', t.dataset.b === brk));
@@ -298,14 +423,23 @@ async function tryPin() {
     showList();
     loadCases();
   } catch (e) {
-    localStorage.removeItem(PIN_KEY);
-    el('pin').value = '';
+    localStorage.removeItem(PIN_KEY);   // yazılan kod silinmez — düzeltilebilsin
     el('pinErr').textContent = e.message === 'PIN' ? 'Kod hatalı.'
-      : e.message === 'MODUL' ? 'Bu kodla omuz / ACL modülü açık değil.' : 'Bağlanılamadı, tekrar deneyin.';
+      : e.message === 'MODUL' ? 'Bu kodla açık bir modül yok.' : 'Bağlanılamadı, tekrar deneyin.';
+  } finally {
+    pinMesgul = false;
   }
 }
 
+// Uygulama en son hangi modülde kalındıysa onunla açılır (Kalça ayrı sayfada)
+const SEKME_KEY = 'hekim_sekme';
+let ILK_SEKME = '';   // brk aşağıda tanımlı; seçim girişte (await sonrası) uygulanır
+function gitKalca() { try { localStorage.setItem(SEKME_KEY, 'kalca'); } catch (e) {} location.href = 'hekim-kalca.html'; }
 (function boot() {
+  const qb = new URLSearchParams(location.search).get('b');
+  let son = ''; try { son = localStorage.getItem(SEKME_KEY) || ''; } catch (e) {}
+  if (!qb && son === 'kalca' && localStorage.getItem(PIN_KEY)) { location.replace('hekim-kalca.html'); return; }
+  ILK_SEKME = (qb === 'rc' || qb === 'acl') ? qb : (son === 'rc' || son === 'acl') ? son : '';
   if (localStorage.getItem(PIN_KEY)) {
     el('pin').value = localStorage.getItem(PIN_KEY);
     tryPin();
@@ -556,6 +690,7 @@ let brk = 'rc';
 const B = () => BR[brk];
 
 function setBranch(b) {
+  try { localStorage.setItem(SEKME_KEY, b); } catch (e) {}
   if (brk === b) return;
   brk = b; cases = []; cur = null;
   [...document.querySelectorAll('.brtab')].forEach(t => t.classList.toggle('on', t.dataset.b === b));

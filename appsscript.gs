@@ -985,7 +985,7 @@ function kimlik_(e) {
   if (!sh || sh.getLastRow() < 2) return null;
   const v = sh.getRange(2, 1, sh.getLastRow() - 1, ARS_HEADERS.length).getValues();
   for (let i = 0; i < v.length; i++) {
-    if (String(v[i][0] || '').trim() !== pin) continue;
+    if (String(v[i][0] || '').trim().toUpperCase() !== pin.toUpperCase()) continue;   // harf büyüklüğü fark etmez
     if (/^hay/i.test(String(v[i][4] || '').trim())) return null;   // Aktif = Hayır
     const mods = String(v[i][3] || 'omuz, acl, kalca').toLowerCase().replace(/ç/g, 'c')
       .split(/[,;\s]+/).map(function (m) { return MODUL_AD[m] || m; }).filter(Boolean);

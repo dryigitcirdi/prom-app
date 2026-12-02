@@ -1,15 +1,15 @@
 {
   "name": "Hekim Girişi",
   "short_name": "Hekim",
-  "description": "Omuz ve ACL vakalarını aç, klinik verileri gir, hastaya QR okut",
+  "description": "Omuz, ACL ve kalça vakalarını aç, klinik verileri gir, hastaya QR okut ya da WhatsApp'tan anket gönder",
   "start_url": "hekim-acl.html",
   "scope": ".",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1220",
-  "theme_color": "#0b1220",
+  "background_color": "#f5f5f3",
+  "theme_color": "#f5f5f3",
   "icons": [
-    { "src": "img/app/acl-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "img/app/acl-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "img/app/hekim-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/app/hekim-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }

@@ -7,10 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Kalça">
-<link rel="manifest" href="manifest-kalca.webmanifest">
-<link rel="apple-touch-icon" href="img/app/kalca-180.png">
-<link rel="icon" href="img/app/kalca-192.png">
+<meta name="apple-mobile-web-app-title" content="Hekim">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/app/hekim-180.png">
+<link rel="icon" href="img/app/hekim-192.png">
 <title>Kalça Artroskopisi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,6 +99,7 @@ input,textarea{font:inherit;color:inherit}
 .lock p{color:var(--mute);margin:12px 0 30px;position:relative}
 .pin{width:232px;height:62px;text-align:center;font-size:28px;letter-spacing:.55em;padding-left:.55em;font-family:var(--mono);border-radius:18px;
   border:1px solid var(--hair);background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);position:relative;transition:border-color .2s,box-shadow .2s}
+.pin::placeholder{font-family:'Geist',sans-serif;letter-spacing:0;font-size:16px;color:#b9b9c0}
 .pin:focus{outline:none;border-color:rgba(31,92,255,.5);box-shadow:0 0 0 5px rgba(31,92,255,.12)}
 .pin-err{min-height:22px;margin-top:14px;font-size:14px;color:var(--mute);position:relative}
 
@@ -115,6 +116,9 @@ input,textarea{font:inherit;color:inherit}
 .search input{width:100%;height:46px;border-radius:14px;border:1px solid var(--hair);background:rgba(255,255,255,.8);padding:0 14px 0 40px;font-size:15.5px;transition:border-color .2s,box-shadow .2s}
 .search input:focus{outline:none;border-color:rgba(31,92,255,.45);box-shadow:0 0 0 4px rgba(31,92,255,.1)}
 .filters{margin-bottom:16px}
+.modtabs{margin:14px 0 0}
+.modtabs button{height:40px;font-size:14.5px}
+.modtabs + .hero{padding-top:22px}
 .case{display:grid;grid-template-columns:58px 1fr auto;gap:14px;align-items:center;padding:13px 14px 13px 12px;margin-bottom:10px;border-radius:20px;
   cursor:pointer;transition:transform .35s var(--ease),box-shadow .35s;animation:rise .55s var(--ease) both;animation-delay:var(--d,0ms)}
 .case:active{transform:scale(.985)}
@@ -337,7 +341,10 @@ textarea.inp{height:auto;min-height:96px;padding:14px 16px;resize:vertical;line-
   <div class="eyebrow" lang="en" style="position:relative;justify-content:center;margin-bottom:12px">Hip Arthroscopy Registry</div>
   <h1>Kalça <span class="silver">artroskopisi</span></h1>
   <p>Hekim girişi · erişim kodunuzu girin</p>
-  <input class="pin" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Erişim kodu">
+  <!-- Kod harf de içerebilir (araştırmacı kodları 8 karakter) — rakam klavyesi açılmasın -->
+  <input class="pin" id="pin" type="password" inputmode="text" autocapitalize="characters" autocomplete="off"
+         spellcheck="false" maxlength="24" placeholder="Erişim kodu" aria-label="Erişim kodu">
+  <button class="btn pri" style="width:232px;margin-top:12px;position:relative" onclick="tryPin()">Giriş</button>
   <div class="pin-err" id="pinErr"></div>
 </section>
 
@@ -373,7 +380,10 @@ textarea.inp{height:auto;min-height:96px;padding:14px 16px;resize:vertical;line-
 <script>
 // ═══ Yapılandırma ═══════════════════════════════════════════════════════════
 const API = 'https://script.google.com/macros/s/AKfycbzCfdhoKPMPsHNMX0NQk2hJE6_IZu7Tc42-ft1md5IVw5xLE8yF7_E2CM1DLHT5TNGPkA/exec';
-const PIN_KEY = 'prom_hip_pin';
+const PIN_KEY = 'prom_pin';            // omuz/ACL ile ORTAK: tek giriş
+try { if (!localStorage.getItem(PIN_KEY) && localStorage.getItem('prom_hip_pin')) {
+  localStorage.setItem(PIN_KEY, localStorage.getItem('prom_hip_pin')); localStorage.removeItem('prom_hip_pin'); } } catch (e) {}
+const SEKME_KEY = 'hekim_sekme';
 const BASE = location.href.split(/[?#]/)[0].replace(/[^\/]*$/, '');
 const KISA = BASE + 'q/';
 
@@ -656,26 +666,38 @@ function nextAction(p) {
 
 // ═══ Kilit ══════════════════════════════════════════════════════════════════
 let UNLOCKED = false, KIM = null;   // KIM: giriş yapan araştırmacı (whoami)
-el('pin').addEventListener('input', e => { if (e.target.value.length >= 4) tryPin(); });
+// Kod 4 rakamlı PIN de olabilir 8 harfli araştırmacı kodu da: yazma durunca dene
+let pinT = null;
+el('pin').addEventListener('input', e => {
+  clearTimeout(pinT); el('pinErr').textContent = '';
+  if (e.target.value.trim().length >= 4) pinT = setTimeout(tryPin, 900);
+});
 el('pin').addEventListener('keydown', e => { if (e.key === 'Enter') tryPin(); });
 let pinBusy = false;
 async function tryPin() {
   const v = el('pin').value.trim();
   if (v.length < 4 || pinBusy) return;
-  pinBusy = true;
+  pinBusy = true; clearTimeout(pinT);
   el('pinErr').textContent = 'Kontrol ediliyor…';
   localStorage.setItem(PIN_KEY, v);
   try {
+    KIM = await api({ action: 'whoami' }, 2);
+    // Kalça yetkisi yoksa kodu silmeden omuz/ACL'ye
+    if (KIM.moduller.indexOf('kalca') < 0) {
+      try { localStorage.setItem(SEKME_KEY, ''); } catch (e) {}
+      if (KIM.moduller.indexOf('omuz') > -1 || KIM.moduller.indexOf('acl') > -1) { location.replace('hekim-acl.html'); return; }
+      throw new Error('MODUL');
+    }
     const j = await api({ action: 'hipCases' }, 2);
     build(j.ops, j.proms);
-    try { KIM = await api({ action: 'whoami' }, 2); } catch (e) { KIM = null; }
+    try { localStorage.setItem(SEKME_KEY, 'kalca'); } catch (e) {}
     LOADED = true; UNLOCKED = true;
     el('lock').hidden = true; el('app').hidden = false;
     route();
   } catch (e) {
-    localStorage.removeItem(PIN_KEY);
-    el('pin').value = '';
-    el('pinErr').textContent = e.message === 'PIN' ? 'Kod hatalı.' : 'Bağlanılamadı, tekrar deneyin.';
+    if (e.message === 'PIN') localStorage.removeItem(PIN_KEY);   // yazılan kod silinmez — düzeltilebilsin
+    el('pinErr').textContent = e.message === 'PIN' ? 'Kod hatalı.'
+      : e.message === 'MODUL' ? 'Bu kodla açık bir modül yok.' : 'Bağlanılamadı, tekrar deneyin.';
   } finally { pinBusy = false; }
 }
 function lockOut() {
@@ -714,11 +736,27 @@ const IC = {
   mark: '<svg viewBox="0 0 120 120" width="22" height="22"><circle cx="60" cy="60" r="44" fill="none" stroke="#e2e3e7" stroke-width="16"/><circle cx="60" cy="60" r="44" fill="none" stroke="#ff2d55" stroke-width="16" stroke-dasharray="80 300" stroke-linecap="round" transform="rotate(-90 60 60)"/><circle cx="60" cy="16" r="7" fill="#1f5cff"/></svg>',
 };
 
+// ═══ Modül sekmeleri — Omuz ve ACL hekim-acl.html'de, Kalça burada ═══════════
+function modTabs() {
+  const m = (KIM && KIM.moduller) || ['omuz', 'acl', 'kalca'];
+  const T = [['omuz', 'Omuz', 'hekim-acl.html?b=rc'], ['acl', 'ACL', 'hekim-acl.html?b=acl'], ['kalca', 'Kalça', '']]
+    .filter(t => m.indexOf(t[0]) > -1);
+  if (T.length < 2) return '';
+  return `<nav class="seg modtabs enter" style="--n:${T.length};--i:${T.length - 1}">` +
+    T.map(t => t[2] ? `<button type="button" onclick="gitModul('${t[2]}','${t[0] === 'omuz' ? 'rc' : t[0]}')">${t[1]}</button>`
+                    : `<button type="button" class="on">${t[1]}</button>`).join('') + `</nav>`;
+}
+function gitModul(url, sekme) {
+  if (DIRTY && !confirm('Kaydedilmemiş değişiklikler silinsin mi?')) return;
+  try { localStorage.setItem(SEKME_KEY, sekme); } catch (e) {}
+  location.href = url;
+}
+
 // ═══ Liste ══════════════════════════════════════════════════════════════════
 let FILTER = 'all', QUERY = '';
 function renderList() {
   VIEW = 'list'; DIRTY = false;
-  setTop(`<div class="brand">${IC.mark}Kalça</div><div class="sp"></div>
+  setTop(`<div class="brand">${IC.mark}Hekim</div><div class="sp"></div>
     <button class="ib" id="refBtn" onclick="load()" aria-label="Yenile">${IC.ref}</button>`);
   const now = new Date(), ay = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   const states = CASES.map(p => FU.map(f => fuState(p, f).s));
@@ -726,6 +764,7 @@ function renderList() {
   const geciken = states.filter(s => s.includes('late')).length;
   const buAy = CASES.filter(p => (p.surgery || '').startsWith(ay)).length;
   el('main').innerHTML = `
+    ${modTabs()}
     <section class="hero enter">
       <div class="eyebrow" lang="en">Hip Arthroscopy Registry</div>
       <h1 class="h1">Kalça<br><span class="silver">artroskopisi</span></h1>
@@ -806,7 +845,7 @@ function segSet(seg, v) {
   if (i < 0) seg.setAttribute('data-empty', ''); else { seg.removeAttribute('data-empty'); seg.style.setProperty('--i', i); }
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('.seg button');
+  const b = e.target.closest('.seg:not(.modtabs) button');   // modül sekmeleri kendi onclick'iyle gider
   if (!b) return;
   const seg = b.parentElement, name = seg.dataset.name;
   let v = b.dataset.v;
