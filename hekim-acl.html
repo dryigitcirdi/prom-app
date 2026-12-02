@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<meta name="app-surum" content="2026-12-02b">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Hekim Girişi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -1064,6 +1065,29 @@ async function save() {
     b.disabled = false; b.textContent = 'Kaydet';
   }
 }
+
+const GUNCELLENEBILIR = () => !document.getElementById('lock').hidden || document.getElementById('formView').hidden;
+// ═══ Kendini güncelleme ═══════════════════════════════════════════════════
+// Ana ekrandan açılan uygulama iOS'ta bellekten geri gelir, sayfa yenilenmez;
+// GitHub da 10 dk önbellekte tutar. Öne gelince sunucudaki sürüme bakılır,
+// farklıysa (yalnız liste/giriş ekranındayken — yarım kayıt kaybolmasın) yenilenir.
+(function () {
+  const SURUM = (document.querySelector('meta[name="app-surum"]') || {}).content || '';
+  async function kontrol() {
+    if (!GUNCELLENEBILIR()) return;
+    try {
+      const t = await (await fetch(location.pathname + '?sk=' + Date.now(), { cache: 'no-store' })).text();
+      const m = t.match(/name="app-surum" content="([^"]+)"/);
+      if (!m || m[1] === SURUM) return;
+      if (sessionStorage.getItem('surum_denendi') === m[1]) return;   // döngüye girmesin
+      sessionStorage.setItem('surum_denendi', m[1]);
+      const u = new URL(location.href); u.searchParams.set('v', m[1]);
+      location.replace(u.toString());
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kontrol(); });
+  setTimeout(kontrol, 1500);
+})();
 </script>
 </body>
 </html>
