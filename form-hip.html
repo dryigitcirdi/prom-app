@@ -1,468 +1,150 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>Kalça Değerlendirme Anketi</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --primary: #1e6fff; --primary-light: #e8f0fe;
-      --success: #16a34a; --success-light: #dcfce7;
-      --text: #1a1a2e; --muted: #6b7280; --border: #e5e7eb;
-      --bg: #f8fafc; --card: #ffffff; --danger: #dc2626;
-    }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-           background: var(--bg); color: var(--text); min-height: 100vh; font-size: 16px; line-height: 1.5; }
-
-    .progress-bar-container { position: fixed; top: 0; left: 0; right: 0; height: 4px; background: var(--border); z-index: 100; }
-    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #1e6fff, #06b6d4); transition: width 0.4s ease; border-radius: 0 2px 2px 0; }
-
-    .header { background: white; padding: 16px 20px 12px; border-bottom: 1px solid var(--border); position: sticky; top: 4px; z-index: 99; }
-    .header-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .header-title { font-size: 20px; font-weight: 700; margin-top: 2px; }
-
-    .container { max-width: 640px; margin: 0 auto; padding: 20px 16px 110px; }
-    .section { display: none; animation: fade 0.3s ease; }
-    .section.active { display: block; }
-    @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px 20px; margin-bottom: 16px; }
-    .card-label { font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
-    .card-question { font-size: 16px; line-height: 1.5; margin-bottom: 20px; }
-
-    /* Welcome */
-    .welcome-icon { font-size: 52px; text-align: center; margin-bottom: 14px; }
-    .welcome-title { font-size: 24px; font-weight: 700; text-align: center; }
-    .welcome-name { color: var(--primary); }
-    .welcome-sub { text-align: center; color: var(--muted); font-size: 14px; margin: 10px 0 22px; }
-    .info-row { display: flex; gap: 10px; }
-    .info-chip { flex: 1; background: var(--primary-light); border-radius: 12px; padding: 12px; text-align: center; }
-    .info-chip-label { font-size: 11px; color: var(--primary); text-transform: uppercase; letter-spacing: 0.04em; }
-    .info-chip-value { font-size: 15px; font-weight: 700; margin-top: 2px; }
-    .steps-list { list-style: none; margin-top: 20px; background: white; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
-    .steps-list li { padding: 14px 18px; font-size: 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }
-    .steps-list li:last-child { border-bottom: none; }
-    .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: white; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-
-    /* Demografi */
-    .demo-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
-    .demo-table td { padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
-    .demo-lbl { color: var(--muted); }
-    .demo-val { text-align: right; font-weight: 600; }
-    .pick { margin-top: 14px; padding: 14px; background: #f9fafb; border: 1px solid var(--border); border-radius: 12px; }
-    .pick-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
-    .pick-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
-    .pick-btns { display: flex; gap: 8px; }
-    .pick-btn { flex: 1; padding: 12px 4px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
-                border: 2px solid var(--border); background: white; color: var(--text); transition: all .15s; -webkit-tap-highlight-color: transparent; }
-    .pick-btn.on { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
-    .pick-inp { width: 100%; padding: 13px 14px; border: 2px solid var(--border); border-radius: 10px; font-size: 16px;
-                background: white; color: var(--text); outline: none; }
-    .pick-inp:focus { border-color: var(--primary); }
-    .pick-chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
-    .pick-chk input { width: 18px; height: 18px; }
-    @keyframes shake { 0%,100% { transform: translateX(0);} 20%,60% { transform: translateX(-6px);} 40%,80% { transform: translateX(6px);} }
-
-    /* VAS */
-    .vas-container { text-align: center; }
-    .vas-value-display { font-size: 72px; font-weight: 800; color: var(--primary); line-height: 1; margin-bottom: 4px; transition: color .3s; }
-    .vas-value-label { font-size: 15px; font-weight: 500; color: var(--muted); margin-bottom: 28px; min-height: 22px; transition: color .3s; }
-    .vas-slider-wrap { position: relative; padding: 0 4px; margin-bottom: 12px; }
-    .vas-slider { --thumb-color: #d97706; -webkit-appearance: none; width: 100%; height: 10px; border-radius: 5px; outline: none; cursor: pointer;
-      background: linear-gradient(90deg, #22c55e 0%, #84cc16 22%, #facc15 42%, #f97316 64%, #ef4444 82%, #991b1b 100%); }
-    .vas-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; border-radius: 50%; background: white;
-      border: 3px solid var(--thumb-color); box-shadow: 0 2px 10px rgba(0,0,0,0.18); cursor: pointer; transition: transform .15s, border-color .2s; }
-    .vas-ticks { display: flex; justify-content: space-between; padding: 4px 2px 0; }
-    .vas-ticks span { font-size: 11px; color: var(--muted); width: 20px; text-align: center; }
-    .vas-labels { display: flex; justify-content: space-between; margin-top: 6px; }
-    .vas-labels span { font-size: 12px; color: var(--muted); }
-
-    /* Anket grupları */
-    .q-intro { background: var(--primary-light); border-radius: 14px; padding: 14px 16px; font-size: 13.5px; line-height: 1.55; margin-bottom: 16px; }
-    .q-score-card { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px;
-                    display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .q-score-title { font-size: 15px; font-weight: 700; }
-    .q-score-prog { font-size: 12px; color: var(--muted); margin-top: 3px; }
-    .q-score-val { font-size: 38px; font-weight: 800; color: var(--primary); line-height: 1; }
-    .q-score-sub { font-size: 12px; color: var(--muted); text-align: right; }
-    .q-group { background: white; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 16px; }
-    .q-item { padding: 15px 16px 13px; border-bottom: 1px solid #f3f4f6; }
-    .q-item:last-child { border-bottom: none; }
-    .q-text { font-size: 14.5px; line-height: 1.45; margin-bottom: 12px; }
-    .q-num { font-size: 11px; font-weight: 700; color: #9ca3af; margin-right: 5px; }
-
-    /* Likert gradient bar */
-    .lbar { display: flex; border-radius: 12px; overflow: hidden; height: 50px; gap: 2px; cursor: pointer;
-            user-select: none; -webkit-user-select: none; touch-action: none; }
-    .lseg { flex: 1; display: flex; align-items: center; justify-content: center; transition: transform .14s, opacity .14s; }
-    .lseg:first-child { border-radius: 12px 0 0 12px; }
-    .lseg:last-child { border-radius: 0 12px 12px 0; }
-    .lseg-num { font-size: 17px; font-weight: 800; transition: color .14s; }
-    .lbar.touched .lseg:not(.sel) { opacity: .28; }
-    .lseg.sel { transform: scaleY(1.08); }
-    .lbl-out { text-align: center; font-size: 12px; font-weight: 600; min-height: 20px; margin-top: 7px; transition: color .2s; }
-    .na-btn { display: block; margin: 8px auto 0; padding: 5px 14px; border-radius: 99px; border: 1px solid var(--border);
-              background: white; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
-    .na-btn.on { background: #f3f4f6; border-color: #9ca3af; color: #4b5563; }
-
-    /* iHOT slider */
-    .ih-slider { --thumb-color: #1e6fff; -webkit-appearance: none; width: 100%; height: 10px; border-radius: 5px; outline: none; cursor: pointer;
-      background: linear-gradient(90deg, #ef4444 0%, #f97316 25%, #facc15 50%, #84cc16 75%, #22c55e 100%); }
-    .ih-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: white;
-      border: 3px solid var(--thumb-color); box-shadow: 0 2px 8px rgba(0,0,0,0.18); cursor: pointer; }
-    .ih-val { text-align: center; font-size: 20px; font-weight: 800; color: var(--primary); margin-bottom: 6px; }
-    .ih-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
-    .ih-untouched .ih-val { color: #c4c8cf; }
-
-    /* mHHS seçenekleri */
-    .opt-list { display: flex; flex-direction: column; gap: 7px; }
-    .opt { padding: 11px 14px; border: 2px solid var(--border); border-radius: 11px; font-size: 13.5px; cursor: pointer;
-           background: white; transition: all .15s; -webkit-tap-highlight-color: transparent; display: flex; align-items: center; gap: 8px; }
-    .opt.on { border-color: var(--primary); background: var(--primary-light); color: var(--primary); font-weight: 600; }
-    .opt-pts { margin-left: auto; font-size: 11px; color: var(--muted); font-weight: 700; }
-
-    /* Nav */
-    .nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid var(--border);
-               padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; z-index: 100; }
-    .btn { flex: 1; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: 600; border: none; cursor: pointer; transition: all .15s; }
-    .btn-primary { background: var(--primary); color: white; }
-    .btn-primary:disabled { opacity: .6; }
-    .btn-secondary { flex: 0 0 90px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
-    .spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.35); border-top-color: white;
-               border-radius: 50%; animation: spin .7s linear infinite; margin-right: 8px; vertical-align: -2px; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* Success */
-    .success-wrap { text-align: center; padding-top: 30px; }
-    .success-check { font-size: 60px; margin-bottom: 14px; }
-    .success-title { font-size: 24px; font-weight: 700; }
-    .success-sub { color: var(--muted); font-size: 14px; margin: 8px 0 24px; }
-    .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
-    .score-box { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 14px; text-align: center; }
-    .score-box-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
-    .score-box-value { font-size: 28px; font-weight: 800; color: var(--primary); }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f3">
+<title>Kalça Değerlendirmesi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&display=swap" rel="stylesheet">
+<style>
+/* Hekim uygulamasıyla aynı dil: kırık beyaz zemin, kömür düğmeler, elektrik mavisi.
+   Her ekranda tek soru; seçenekli sorular seçince ilerler, kaydırıcılar "Devam" ister. */
+:root{--bg:#f5f5f3;--bg2:#ececea;--card:#fff;--ink:#0b0b0c;--ink2:#3a3a40;--mute:#7d7d86;--hair:rgba(11,11,12,.09);
+  --blue:#1f5cff;--ice:#e9f0ff;--rose:#ff2d55;--ease:cubic-bezier(.2,.8,.2,1);
+  --sh:0 1px 2px rgba(11,11,12,.04),0 12px 30px -16px rgba(11,11,12,.18);
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg)}
+body{font:17px/1.5 'Geist',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+.app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+.top{padding:calc(var(--st) + 10px) 18px 0;display:flex;align-items:center;gap:12px;min-height:calc(var(--st) + 54px)}
+.back{height:38px;padding:0 15px 0 11px;border-radius:99px;border:1px solid var(--hair);background:#fff;font-weight:560;font-size:15px;
+  display:inline-flex;align-items:center;gap:4px;box-shadow:0 1px 2px rgba(11,11,12,.05);cursor:pointer}
+.back:active{background:var(--bg2)}
+.back b{font-size:21px;font-weight:400;line-height:1;margin-top:-2px}
+.back.gizli{visibility:hidden}
+.meta{flex:1;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink);font-weight:600}
+.prog{height:3px;margin:10px 18px 0;background:var(--bg2);border-radius:3px;overflow:hidden}
+.prog span{display:block;height:100%;background:var(--blue);border-radius:3px;transition:width .5s var(--ease)}
+.body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:26px 22px 24px}
+.ileri{animation:ileri .42s var(--ease) both}.geri{animation:geri .42s var(--ease) both}
+@keyframes ileri{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes geri{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+.foot{padding:10px 18px calc(var(--sb) + 18px)}
+.cta{width:100%;height:58px;border:0;border-radius:18px;background:linear-gradient(180deg,#26262b,#0b0b0c);color:#fff;font-weight:600;font-size:17.5px;
+  box-shadow:0 12px 28px -14px rgba(11,11,12,.6);transition:transform .2s var(--ease),opacity .2s;cursor:pointer}
+.cta:active{transform:scale(.98)}
+.cta.off{opacity:.35}
+.cta.ikincil{background:var(--bg2);color:var(--ink);box-shadow:none}
+.hint{color:var(--rose);font-size:14.5px;text-align:center;min-height:21px;margin-bottom:8px}
+.sec{font-size:13.5px;color:var(--blue);font-weight:600;margin-bottom:8px}
+.q{font-size:25px;font-weight:650;letter-spacing:-.03em;line-height:1.2;margin-bottom:8px}
+.qs{color:var(--mute);font-size:15.5px;margin-bottom:22px}
+.hello{font-size:38px;font-weight:700;letter-spacing:-.045em;line-height:1.04;margin:8px 0 12px}
+.hello span{color:#a3a7af}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}
+.chip{background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--sh)}
+.chip small{display:block;color:var(--mute);font-size:13px}
+.chip b{font-size:17px;font-weight:620}
+.liste{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:2px 16px}
+.liste div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--hair);font-size:15.5px}
+.liste div:first-child{border-top:0}
+.liste em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.alt{margin-top:26px}
+.alt h3{font-size:18px;font-weight:640;letter-spacing:-.02em;margin-bottom:4px}
+.alt p{color:var(--mute);font-size:14.5px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--hair);font-size:16px}
+.row span{color:var(--mute)}
+.inp{width:100%;height:56px;border-radius:15px;border:1px solid var(--hair);background:#fff;padding:0 16px;font-weight:500;font-size:18px}
+.inp:focus{outline:none;border-color:rgba(31,92,255,.5);box-shadow:0 0 0 4px rgba(31,92,255,.12)}
+.check{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15.5px;color:var(--ink2)}
+.check input{width:22px;height:22px;accent-color:var(--ink);flex:none}
+.seg{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px}
+.seg button{height:50px;border-radius:14px;border:1px solid var(--hair);background:#fff;font-weight:560;font-size:15px;cursor:pointer;transition:all .25s var(--ease)}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.vas{text-align:center;margin-top:4px}
+.vas b{display:block;font-size:96px;font-weight:700;letter-spacing:-.06em;line-height:1;font-variant-numeric:tabular-nums;transition:color .3s;color:#c4c7cd}
+.vas span{display:block;font-size:17.5px;font-weight:560;margin:6px 0 26px;min-height:27px}
+.sv{font-size:66px;font-weight:700;letter-spacing:-.05em;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0 20px;color:#c4c7cd}
+.sv.on{color:var(--ink)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:12px;border-radius:12px;outline:none;background:var(--tr);margin:12px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;border-radius:50%;background:#fff;border:8px solid var(--th,#c4c7cd);box-shadow:0 6px 16px -4px rgba(11,11,12,.4)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:8px solid var(--th,#c4c7cd)}
+.ends{display:flex;justify-content:space-between;gap:16px;color:var(--mute);font-size:14px;margin-top:6px}
+.ends span:last-child{text-align:right}
+.opts{display:grid;gap:9px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 16px;border-radius:16px;border:1px solid var(--hair);background:#fff;
+  font-weight:500;font-size:16.5px;line-height:1.3;text-align:left;cursor:pointer;transition:all .25s var(--ease)}
+.opt:active{transform:scale(.99)}
+.opt.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.na{background:transparent;border-style:dashed;color:var(--mute);font-size:15px}
+.na.on{color:#fff}
+.ic{margin-left:auto;width:58px;height:38px;flex:none}
+.ic .h{fill:var(--hueD);fill-opacity:.2}
+.ic .hl{fill:none;stroke:var(--hueD);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.ic .x{stroke-width:4.2}
+.opt.on .ic .h{fill:#fff;fill-opacity:.22}.opt.on .ic .hl{stroke:#fff}.opt.on .ic .x{stroke:#ff8aa1}
+.done{text-align:center;padding-top:9vh}
+.ring{width:120px;height:120px;margin:0 auto 26px;display:block}
+.ring circle{fill:none;stroke-width:8}
+.ring .t{stroke:var(--bg2)}
+.ring .a{stroke:var(--blue);stroke-linecap:round;stroke-dasharray:340;stroke-dashoffset:340;animation:dr 1s var(--ease) .1s forwards}
+.ring path{fill:none;stroke:var(--ink);stroke-width:8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:dr .5s var(--ease) .8s forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.spin{display:inline-block;width:18px;height:18px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:9px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 96px);transform:translate(-50%,16px);opacity:0;background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;
+  font-size:14.5px;font-weight:560;transition:all .4s var(--ease);pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ring .a,.ring path{stroke-dashoffset:0}}
+</style>
 </head>
 <body>
-
-<div class="progress-bar-container"><div class="progress-bar-fill" id="progressFill" style="width:2%"></div></div>
-<div class="header">
-  <div class="header-label" id="headerLabel">Kalça Değerlendirmesi</div>
-  <div class="header-title" id="headerTitle">Hoş Geldiniz</div>
+<div class="app">
+  <div class="top"><button class="back gizli" id="back" type="button"><b>‹</b>Geri</button><div class="meta" id="meta"></div></div>
+  <div class="prog"><span id="prog" style="width:0"></span></div>
+  <main class="body" id="body"></main>
+  <div class="foot" id="foot"></div>
 </div>
-
-<div class="container">
-
-  <!-- 0: Karşılama -->
-  <div class="section active" id="sec0">
-    <div class="card">
-      <div class="welcome-icon">🦵</div>
-      <div class="welcome-title">Merhaba, <span class="welcome-name" id="welcomeName">Hasta</span></div>
-      <p class="welcome-sub">Kalçanızın iyileşme sürecini takip edebilmemiz için birkaç soru soracağız.<br>Yanıtlarınız doğrudan doktorunuza iletilir.</p>
-      <div class="info-row">
-        <div class="info-chip"><div class="info-chip-label">Dönem</div><div class="info-chip-value" id="chipFU">—</div></div>
-        <div class="info-chip"><div class="info-chip-label">Post-op Gün</div><div class="info-chip-value" id="chipDays">—</div></div>
-        <div class="info-chip"><div class="info-chip-label">Taraf</div><div class="info-chip-value" id="chipSide">—</div></div>
-      </div>
-    </div>
-    <ul class="steps-list">
-      <li><span class="step-num">1</span> Ağrı değerlendirmesi (VAS)</li>
-      <li><span class="step-num">2</span> iHOT-12 · Kalça yaşam kalitesi</li>
-      <li><span class="step-num">3</span> HOS · Günlük yaşam ve spor</li>
-      <li><span class="step-num">4</span> mHHS · Kalça fonksiyonu</li>
-      <li><span class="step-num">5</span> Hip-RSI · Spora dönüş hazırlığı</li>
-      <li><span class="step-num">6</span> SF-12 · Genel sağlık</li>
-    </ul>
-  </div>
-
-  <!-- 1: Bilgiler -->
-  <div class="section" id="sec1">
-    <div class="card">
-      <div class="card-label">Hasta Bilgileri</div>
-      <div class="card-question">Bilgilerinizi doğrulayın</div>
-      <table class="demo-table">
-        <tr><td class="demo-lbl">Ad Soyad</td><td class="demo-val" id="demoName">—</td></tr>
-        <tr><td class="demo-lbl">İşlem</td><td class="demo-val">Kalça Artroskopisi</td></tr>
-        <tr><td class="demo-lbl">Ameliyat tarihi</td><td class="demo-val" id="demoDate">—</td></tr>
-        <tr><td class="demo-lbl">Post-op süre</td><td class="demo-val" id="demoDays">—</td></tr>
-      </table>
-      <div class="pick">
-        <div class="pick-title">Hangi dönemin değerlendirmesini dolduruyorsunuz?</div>
-        <div class="pick-btns">
-          <button class="pick-btn" id="fuBtn0" onclick="selectFU('Pre-op')">Girişim<br>Öncesi</button>
-          <button class="pick-btn" id="fuBtn1" onclick="selectFU('3. Ay')">3. Ay</button>
-          <button class="pick-btn" id="fuBtn2" onclick="selectFU('6. Ay')">6. Ay</button>
-          <button class="pick-btn" id="fuBtn3" onclick="selectFU('12. Ay')">1. Yıl</button>
-        </div>
-        <div class="pick-note">Takip randevunuzu kaçırdıysanız ve geçmiş bir dönemi sonradan dolduruyorsanız, o dönemi seçebilirsiniz.</div>
-      </div>
-      <!-- Protokol no linkte yoksa sorulur — kayıt ve takipler bu numarayla eşleşir -->
-      <div class="pick" id="protPick" style="display:none">
-        <div class="pick-title">Protokol numaranız</div>
-        <input class="pick-inp" id="protInput" type="text" placeholder="Protokol / dosya no" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        <div class="pick-note">Hastane kaydınızdaki protokol / dosya numarası. Önceki değerlendirmenizle eşleşmesi için gerekli.</div>
-      </div>
-      <!-- Telefon: yalnız ameliyat öncesinde sorulur; takip anketleri WhatsApp'tan gider -->
-      <div class="pick" id="telPick" style="display:none">
-        <div class="pick-title">Cep telefonunuz</div>
-        <input class="pick-inp" id="telInput" type="tel" inputmode="tel" placeholder="05XX XXX XX XX" autocomplete="tel">
-        <label class="pick-chk"><input type="checkbox" id="telYok"> Telefon numarası vermek istemiyorum</label>
-        <div class="pick-note">Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Numaranız yalnızca bu amaçla kullanılır.</div>
-      </div>
-      <div class="pick" id="sidePicker">
-        <div class="pick-title">Hangi kalçanız değerlendiriliyor?</div>
-        <div class="pick-btns">
-          <button class="pick-btn" id="sideBtnR" onclick="selectSide('Sağ kalça')">Sağ kalça</button>
-          <button class="pick-btn" id="sideBtnL" onclick="selectSide('Sol kalça')">Sol kalça</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2: VAS -->
-  <div class="section" id="sec2">
-    <div class="card">
-      <div class="card-label">Bölüm 1 / 4 — Ağrı</div>
-      <div class="card-question">Son zamanlarda kalçanızdaki <strong>ortalama ağrı</strong> şiddetini aşağıdaki cetvelde işaretleyiniz.</div>
-      <div class="vas-container">
-        <div class="vas-value-display" id="vasDisplay">5</div>
-        <div class="vas-value-label" id="vasLabel">Orta şiddette ağrı</div>
-        <div class="vas-slider-wrap"><input type="range" class="vas-slider" id="vasSlider" min="0" max="10" step="1" value="5"></div>
-        <div class="vas-ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
-        <div class="vas-labels"><span>Ağrı yok</span><span>Dayanılmaz ağrı</span></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3: iHOT-12 -->
-  <div class="section" id="sec3"><div id="ihotContainer"></div></div>
-  <!-- 4: HOS-ADL -->
-  <div class="section" id="sec4"><div id="hosAdlContainer"></div></div>
-  <!-- 5: HOS-Spor -->
-  <div class="section" id="sec5"><div id="hosSportContainer"></div></div>
-  <!-- 6: mHHS -->
-  <div class="section" id="sec6"><div id="mhhsContainer"></div></div>
-  <!-- 7: Hip-RSI -->
-  <div class="section" id="sec7"><div id="rsiContainer"></div></div>
-  <!-- 8: SF-12 -->
-  <div class="section" id="sec8"><div id="sf12Container"></div></div>
-
-  <!-- 9: Başarılı -->
-  <div class="section" id="sec9">
-    <div class="success-wrap">
-      <div class="success-check">✅</div>
-      <div class="success-title">Teşekkürler!</div>
-      <p class="success-sub">Yanıtlarınız başarıyla kaydedildi.</p>
-      <div class="score-grid">
-        <div class="score-box"><div class="score-box-label">VAS Ağrı</div><div class="score-box-value" id="finalVas">—</div></div>
-        <div class="score-box"><div class="score-box-label">iHOT-12</div><div class="score-box-value" id="finalIhot">—</div></div>
-        <div class="score-box"><div class="score-box-label">HOS-ADL</div><div class="score-box-value" id="finalAdl">—</div></div>
-        <div class="score-box"><div class="score-box-label">HOS-Spor</div><div class="score-box-value" id="finalSport">—</div></div>
-        <div class="score-box"><div class="score-box-label">mHHS</div><div class="score-box-value" id="finalMhhs">—</div></div>
-        <div class="score-box"><div class="score-box-label">Hip-RSI</div><div class="score-box-value" id="finalRsi">—</div></div>
-        <div class="score-box"><div class="score-box-label">SF-12 Fiziksel</div><div class="score-box-value" id="finalPcs">—</div></div>
-        <div class="score-box"><div class="score-box-label">SF-12 Mental</div><div class="score-box-value" id="finalMcs">—</div></div>
-      </div>
-      <p style="font-size:13px; color:var(--muted);">Bu sayfayı kapatabilirsiniz.</p>
-    </div>
-  </div>
-
-</div>
-
-<div class="nav-bar" id="navBar">
-  <button class="btn btn-secondary" id="btnBack" onclick="goBack()" style="display:none">Geri</button>
-  <button class="btn btn-primary" id="btnNext" onclick="goNext()">Başla</button>
-</div>
+<div class="toast" id="toast"></div>
 
 <script>
-// ── Yapılandırma ──────────────────────────────────────────────────────────────
+{
+// ═══ Yapılandırma ═══════════════════════════════════════════════════════════
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzCfdhoKPMPsHNMX0NQk2hJE6_IZu7Tc42-ft1md5IVw5xLE8yF7_E2CM1DLHT5TNGPkA/exec';
-
-const params         = new URLSearchParams(window.location.search);
-const patientName    = params.get('name')    || 'Hasta';
-const patientId      = params.get('id')      || '';
-const surgeryDateStr = params.get('surgery') || '';
-const sideParam      = params.get('leg')     || '';
-
-// Takip takvimi: Pre-op · 3. ay · 6. ay · 1. yıl. Tabloya "12. Ay" olarak yazılır
-// (dönem sıralaması ve literatür bu adla), ekranda "1. Yıl" görünür.
+const qp = new URLSearchParams(location.search);
+const patientName = (qp.get('name') || '').trim();
+const surgeryDateStr = qp.get('surgery') || '';
 const FU_MAP = { preop: 'Pre-op', '3m': '3. Ay', '6m': '6. Ay', '12m': '12. Ay', '1y': '12. Ay' };
-const FU_BTNS = ['Pre-op', '3. Ay', '6. Ay', '12. Ay'];
-const FU_GORUNEN = s => s === '12. Ay' ? '1. Yıl' : s;
-const fuParam = params.get('fu') || '';
-
+const FU_AD = { 'Pre-op': 'Ameliyat öncesi', '3. Ay': '3. ay', '6. Ay': '6. ay', '12. Ay': '1. yıl' };
 let daysPostOp = null;
-if (surgeryDateStr) {
-  const sd = new Date(surgeryDateStr), td = new Date();
-  sd.setHours(0,0,0,0); td.setHours(0,0,0,0);
-  daysPostOp = Math.round((td - sd) / 86400000);
-}
-
+if (surgeryDateStr) { const a = new Date(surgeryDateStr + 'T00:00:00'), b = new Date(); b.setHours(0, 0, 0, 0); daysPostOp = Math.round((b - a) / 86400000); }
 function deriveFU() {
   if (daysPostOp === null || daysPostOp <= 0) return 'Pre-op';
   if (daysPostOp <= 135) return '3. Ay';
   if (daysPostOp <= 270) return '6. Ay';
   return '12. Ay';
 }
+const sidePar = qp.get('leg') || '';
 
-let selectedFU = FU_MAP[fuParam] || deriveFU();
-let activeSide = sideParam ? (sideParam.toLowerCase().indexOf('sol') > -1 ? 'Sol kalça' : 'Sağ kalça') : '';
-
-const scores = { vas: 5, ihot12: null, mhhs: null, hos_adl: null, hos_sport: null,
-                 hip_rsi: null, sf12_pcs: null, sf12_mcs: null };
-
-function fmtDate(str) {
-  if (!str) return '—';
-  const p = String(str).split('-');
-  return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : str;
-}
-
-// ── VAS ───────────────────────────────────────────────────────────────────────
-const vasTextLabels = ['Hiç ağrı yok','Çok hafif ağrı','Hafif ağrı','Hafif-orta ağrı','Orta şiddette ağrı','Orta şiddette ağrı','Şiddetli ağrı','Çok şiddetli ağrı','Çok şiddetli ağrı','Dayanılmaz ağrı','Dayanılmaz ağrı'];
-const vasColors = ['#22c55e','#16a34a','#65a30d','#a3a50a','#ca8a04','#d97706','#ea580c','#e04018','#ef4444','#b91c1c','#7f1d1d'];
-const vasSlider = document.getElementById('vasSlider');
-function updateVAS(v) {
-  v = parseInt(v); scores.vas = v;
-  const d = document.getElementById('vasDisplay'), l = document.getElementById('vasLabel');
-  d.textContent = v; d.style.color = vasColors[v];
-  l.textContent = vasTextLabels[v]; l.style.color = vasColors[v];
-  vasSlider.style.setProperty('--thumb-color', vasColors[v]);
-}
-vasSlider.addEventListener('input', e => updateVAS(e.target.value));
-
-// ── Bilgiler ──────────────────────────────────────────────────────────────────
-let activeId = String(patientId || '').trim().toUpperCase();
-function telGoster() { document.getElementById('telPick').style.display = selectedFU === 'Pre-op' ? '' : 'none'; }
-function selectFU(seg) {
-  selectedFU = seg;
-  if (document.getElementById('telPick')) telGoster();
-  FU_BTNS.forEach((s, i) => document.getElementById('fuBtn' + i).classList.toggle('on', s === seg));
-  document.getElementById('chipFU').textContent = FU_GORUNEN(seg);
-}
-function selectSide(side) {
-  activeSide = side;
-  document.getElementById('sideBtnR').classList.toggle('on', side === 'Sağ kalça');
-  document.getElementById('sideBtnL').classList.toggle('on', side === 'Sol kalça');
-  document.getElementById('chipSide').textContent = side;
-}
-
-// ── Likert gradient bar (HOS) ─────────────────────────────────────────────────
-// 5 seçenek: 4 = zorluk yok … 0 = yapamıyorum
-const LC = [
-  { bg:'#ef4444', dim:'#fee2e2', tx:'white', dtx:'#7f1d1d' },
-  { bg:'#f97316', dim:'#ffedd5', tx:'white', dtx:'#7c2d12' },
-  { bg:'#eab308', dim:'#fef9c3', tx:'white', dtx:'#713f12' },
-  { bg:'#84cc16', dim:'#ecfccb', tx:'white', dtx:'#3f6212' },
-  { bg:'#22c55e', dim:'#d1fae5', tx:'white', dtx:'#065f46' },
-];
-const HOS_LABELS = ['Yapamıyorum','Aşırı zorlanıyorum','Orta derecede zorlanıyorum','Hafif zorlanıyorum','Zorlanmıyorum'];
-
+// ═══ Ölçekler — eski formdan harfi harfine (puanlama değişmedi) ═══════════
 const HOS_ADL_ITEMS = [
   'Düz zeminde 15 dakika yürümek','Yokuş yukarı çıkmak','Yokuş aşağı inmek','Merdiven çıkmak','Merdiven inmek',
   'Kaldırıma çıkmak / inmek','Derin çömelmek','Otobüse / arabaya binip inmek','Sıkı pantolon veya çorap giymek',
   'Ayakkabı / çorap giyip çıkarmak','Yataktan kalkmak','Yatakta yan dönmek','Alçak koltuktan kalkmak',
   'Yerden bir şey almak için eğilmek','Hafif ev işleri yapmak','Ağır ev işleri yapmak','Alışveriş yapmak',
 ];
+
 const HOS_SPORT_ITEMS = [
   'Koşmak','Zıplamak','Dönerek hareket etmek (pivot)','Diz çökmek','Hızlanmak',
   'Ani durmak / yön değiştirmek','Yan adım atmak','Aktivite sırasında normal tekniğinizi koruyabilmek',
   'Normal spor / rekreasyon düzeyinizde katılabilmek',
 ];
 
-const hosAdlAns   = new Array(HOS_ADL_ITEMS.length).fill(null);
-const hosSportAns = new Array(HOS_SPORT_ITEMS.length).fill(null);
-
-function buildHos(containerId, items, answers, prefix, title, intro, scoreId, progId) {
-  const cont = document.getElementById(containerId);
-  if (cont.dataset.built) return;
-  cont.dataset.built = '1';
-  const segs = () => LC.map((c, i) =>
-    `<div class="lseg" data-v="${i}" style="background:${c.dim}"><span class="lseg-num" style="color:${c.dtx}">${i}</span></div>`).join('');
-  cont.innerHTML = `
-    <div class="q-intro">${intro}</div>
-    <div class="q-score-card">
-      <div><div class="q-score-title">${title}</div><div class="q-score-prog" id="${progId}">0 / ${items.length} soru yanıtlandı</div></div>
-      <div style="text-align:right"><div class="q-score-val" id="${scoreId}">—</div><div class="q-score-sub">/ 100</div></div>
-    </div>
-    <div class="q-group">
-      ${items.map((t, i) => `
-        <div class="q-item">
-          <div class="q-text"><span class="q-num">${i + 1}.</span> ${t}</div>
-          <div class="lbar" id="${prefix}bar${i}" data-i="${i}">${segs()}</div>
-          <div class="lbl-out" id="${prefix}lbl${i}"></div>
-          <button class="na-btn" id="${prefix}na${i}" onclick="hosNA('${prefix}', ${i})">Bu aktiviteyi yapmıyorum (N/A)</button>
-        </div>`).join('')}
-    </div>`;
-  cont.querySelectorAll('.lbar').forEach(bar => {
-    const i = parseInt(bar.dataset.i);
-    let active = false;
-    const pick = clientX => {
-      const r = bar.getBoundingClientRect();
-      const x = Math.max(0, Math.min(r.width, clientX - r.left));
-      setHos(prefix, i, Math.min(4, Math.floor((x / r.width) * 5)));
-    };
-    bar.addEventListener('pointerdown', e => { active = true; bar.setPointerCapture(e.pointerId); pick(e.clientX); e.preventDefault(); });
-    bar.addEventListener('pointermove', e => { if (active) pick(e.clientX); });
-    bar.addEventListener('pointerup', () => { active = false; });
-  });
-}
-
-function hosStore(prefix) { return prefix === 'ha' ? hosAdlAns : hosSportAns; }
-
-function setHos(prefix, i, v) {
-  hosStore(prefix)[i] = v;
-  const bar = document.getElementById(prefix + 'bar' + i);
-  bar.classList.add('touched');
-  bar.querySelectorAll('.lseg').forEach(s => {
-    const sv = parseInt(s.dataset.v), c = LC[sv], on = sv === v;
-    s.classList.toggle('sel', on);
-    s.style.background = on ? c.bg : c.dim;
-    s.querySelector('.lseg-num').style.color = on ? c.tx : c.dtx;
-  });
-  const lb = document.getElementById(prefix + 'lbl' + i);
-  lb.textContent = HOS_LABELS[v]; lb.style.color = LC[v].bg;
-  document.getElementById(prefix + 'na' + i).classList.remove('on');
-  updateHos(prefix);
-}
-
-function hosNA(prefix, i) {
-  const arr = hosStore(prefix);
-  const btn = document.getElementById(prefix + 'na' + i);
-  const wasNA = arr[i] === 'na';
-  arr[i] = wasNA ? null : 'na';
-  btn.classList.toggle('on', !wasNA);
-  const bar = document.getElementById(prefix + 'bar' + i);
-  bar.classList.remove('touched');
-  bar.querySelectorAll('.lseg').forEach(s => {
-    const c = LC[parseInt(s.dataset.v)];
-    s.classList.remove('sel'); s.style.background = c.dim;
-    s.querySelector('.lseg-num').style.color = c.dtx;
-  });
-  document.getElementById(prefix + 'lbl' + i).textContent = wasNA ? '' : 'Uygulanmıyor';
-  updateHos(prefix);
-}
-
-function updateHos(prefix) {
-  const arr = hosStore(prefix);
-  const isAdl = prefix === 'ha';
-  const items = isAdl ? HOS_ADL_ITEMS : HOS_SPORT_ITEMS;
-  const answered = arr.filter(v => v !== null).length;
-  const scored = arr.filter(v => typeof v === 'number');
-  document.getElementById(isAdl ? 'haProg' : 'hsProg').textContent = `${answered} / ${items.length} soru yanıtlandı`;
-  const el = document.getElementById(isAdl ? 'haScore' : 'hsScore');
-  if (!scored.length) {
-    el.textContent = '—'; el.style.color = 'var(--muted)';
-    scores[isAdl ? 'hos_adl' : 'hos_sport'] = null;
-    return;
-  }
-  const val = Math.round(scored.reduce((a, b) => a + b, 0) / (scored.length * 4) * 1000) / 10;
-  scores[isAdl ? 'hos_adl' : 'hos_sport'] = val;
-  el.textContent = val;
-  el.style.color = val >= 80 ? '#16a34a' : val >= 60 ? '#d97706' : '#dc2626';
-}
-
-// ── iHOT-12 ───────────────────────────────────────────────────────────────────
 const IHOT_ITEMS = [
   'Kalçanızdaki ağrı genel olarak ne kadar rahatsız edici?',
   'Kalçanız nedeniyle günlük işlerinizi yaparken ne kadar zorlanıyorsunuz?',
@@ -477,51 +159,7 @@ const IHOT_ITEMS = [
   'Kalçanız nedeniyle çevrenizdekilerin farkına varmasından ne kadar rahatsızsınız?',
   'Kalçanız genel yaşam kalitenizi ne kadar etkiliyor?',
 ];
-const ihotAns = new Array(IHOT_ITEMS.length).fill(null);
 
-function buildIhot() {
-  const cont = document.getElementById('ihotContainer');
-  if (cont.dataset.built) return;
-  cont.dataset.built = '1';
-  cont.innerHTML = `
-    <div class="q-intro"><strong>iHOT-12 · Kalça Yaşam Kalitesi</strong><br>
-      Son <strong>1 ayı</strong> düşünerek her soruda cetveli kaydırın. Sol uç en kötü, sağ uç en iyi durumu gösterir. 12 sorunun tamamı yanıtlanmalıdır.</div>
-    <div class="q-score-card">
-      <div><div class="q-score-title">iHOT-12 Skoru</div><div class="q-score-prog" id="ihProg">0 / 12 soru yanıtlandı</div></div>
-      <div style="text-align:right"><div class="q-score-val" id="ihScore">—</div><div class="q-score-sub">/ 100</div></div>
-    </div>
-    <div class="q-group">
-      ${IHOT_ITEMS.map((t, i) => `
-        <div class="q-item ih-untouched" id="ihItem${i}">
-          <div class="q-text"><span class="q-num">${i + 1}.</span> ${t}</div>
-          <div class="ih-val" id="ihVal${i}">50</div>
-          <input type="range" class="ih-slider" id="ihSl${i}" min="0" max="100" step="1" value="50"
-                 oninput="setIhot(${i}, this.value)">
-          <div class="ih-ends"><span>Çok kötü / aşırı</span><span>Hiç sorun yok</span></div>
-        </div>`).join('')}
-    </div>`;
-}
-
-function setIhot(i, v) {
-  v = parseInt(v);
-  ihotAns[i] = v;
-  document.getElementById('ihItem' + i).classList.remove('ih-untouched');
-  const el = document.getElementById('ihVal' + i);
-  el.textContent = v;
-  el.style.color = v >= 70 ? '#16a34a' : v >= 40 ? '#d97706' : '#dc2626';
-  document.getElementById('ihSl' + i).style.setProperty('--thumb-color', v >= 70 ? '#16a34a' : v >= 40 ? '#d97706' : '#dc2626');
-  const done = ihotAns.filter(x => x !== null).length;
-  document.getElementById('ihProg').textContent = `${done} / 12 soru yanıtlandı`;
-  const sEl = document.getElementById('ihScore');
-  if (done < 12) { sEl.textContent = '—'; sEl.style.color = 'var(--muted)'; scores.ihot12 = null; return; }
-  const val = Math.round(ihotAns.reduce((a, b) => a + b, 0) / 12 * 10) / 10;
-  scores.ihot12 = val;
-  sEl.textContent = val;
-  sEl.style.color = val >= 80 ? '#16a34a' : val >= 60 ? '#d97706' : '#dc2626';
-}
-
-// ── mHHS ──────────────────────────────────────────────────────────────────────
-// Modifiye Harris Kalça Skoru: 8 madde, toplam 91 puan × 1.1 = 100
 const MHHS_ITEMS = [
   { q: 'Ağrı', opts: [['Ağrım yok', 44], ['Ara sıra hafif ağrı, aktiviteyi etkilemiyor', 40],
       ['Hafif ağrı, ortalama aktiviteyi etkilemiyor; ağrı kesici nadiren', 30],
@@ -537,45 +175,7 @@ const MHHS_ITEMS = [
   { q: 'Oturma', opts: [['Normal sandalyede 1 saat rahatça', 5], ['Yüksek sandalyede yarım saat', 3], ['Rahatça oturamıyorum', 0]] },
   { q: 'Toplu taşıma kullanma', opts: [['Kullanabiliyorum', 1], ['Kullanamıyorum', 0]] },
 ];
-const mhhsAns = new Array(MHHS_ITEMS.length).fill(null);
 
-function buildMhhs() {
-  const cont = document.getElementById('mhhsContainer');
-  if (cont.dataset.built) return;
-  cont.dataset.built = '1';
-  cont.innerHTML = `
-    <div class="q-intro"><strong>mHHS · Modifiye Harris Kalça Skoru</strong><br>
-      Her başlıkta size <strong>en uygun</strong> seçeneği işaretleyin. 8 maddenin tamamı yanıtlanmalıdır.</div>
-    <div class="q-score-card">
-      <div><div class="q-score-title">mHHS Skoru</div><div class="q-score-prog" id="mhProg">0 / 8 madde yanıtlandı</div></div>
-      <div style="text-align:right"><div class="q-score-val" id="mhScore">—</div><div class="q-score-sub">/ 100</div></div>
-    </div>
-    ${MHHS_ITEMS.map((it, i) => `
-      <div class="q-group"><div class="q-item">
-        <div class="q-text"><span class="q-num">${i + 1}.</span> <strong>${it.q}</strong></div>
-        <div class="opt-list">
-          ${it.opts.map((o, j) => `<div class="opt" id="mh${i}_${j}" onclick="setMhhs(${i}, ${j}, ${o[1]})">${o[0]}<span class="opt-pts">${o[1]} p</span></div>`).join('')}
-        </div>
-      </div></div>`).join('')}`;
-}
-
-function setMhhs(i, j, pts) {
-  mhhsAns[i] = pts;
-  MHHS_ITEMS[i].opts.forEach((_, k) => document.getElementById(`mh${i}_${k}`).classList.toggle('on', k === j));
-  const done = mhhsAns.filter(v => v !== null).length;
-  document.getElementById('mhProg').textContent = `${done} / 8 madde yanıtlandı`;
-  const el = document.getElementById('mhScore');
-  if (done < 8) { el.textContent = '—'; el.style.color = 'var(--muted)'; scores.mhhs = null; return; }
-  const val = Math.round(mhhsAns.reduce((a, b) => a + b, 0) * 1.1 * 10) / 10;
-  scores.mhhs = val;
-  el.textContent = val;
-  el.style.color = val >= 80 ? '#16a34a' : val >= 60 ? '#d97706' : '#dc2626';
-}
-
-// ── Hip-RSI ───────────────────────────────────────────────────────────────────
-// Wörner ve ark. (KSSTA 2021) — ACL-RSI'dan uyarlanmış 12 madde, her biri 0-100 VAS,
-// toplam = maddelerin ortalaması (0-100). Yüksek = psikolojik hazırlık daha iyi.
-// Olumsuz ifadeli maddelerde uçlar ters yerleştirilmiştir (sol = en olumsuz).
 const RSI_ITEMS = [
   { t: 'Sporunuzu yaparken kalçanız konusunda gergin misiniz?',                          lo: 'Çok gerginim',        hi: 'Hiç gergin değilim' },
   { t: 'Sporunuzu yaparken kalçanızı hesaba katmak zorunda olmak sizi rahatsız ediyor mu?', lo: 'Çok rahatsız ediyor', hi: 'Hiç etmiyor' },
@@ -590,114 +190,43 @@ const RSI_ITEMS = [
   { t: 'Sporunuzu yaparak kalçanızı yeniden sakatlamanız sizce ne kadar olası?',          lo: 'Çok olası',           hi: 'Hiç olası değil' },
   { t: 'Yeniden ameliyat ve rehabilitasyon süreci düşüncesi sporunuzu yapmanızı engelliyor mu?', lo: 'Tamamen engelliyor', hi: 'Hiç engellemiyor' },
 ];
-const rsiAns = new Array(RSI_ITEMS.length).fill(null);
-
-function buildRsi() {
-  const cont = document.getElementById('rsiContainer');
-  if (cont.dataset.built) return;
-  cont.dataset.built = '1';
-  cont.innerHTML = `
-    <div class="q-intro"><strong>Hip-RSI · Spora Dönüş Psikolojik Hazırlık</strong><br>
-      Sporunuza dönme konusunda <strong>şu anki duygularınızı</strong> düşünerek her cetveli kaydırın.
-      Sporla ilgilenmiyorsanız da en yakın hissettiğiniz noktayı işaretleyin. 12 sorunun tamamı yanıtlanmalıdır.</div>
-    <div class="q-score-card">
-      <div><div class="q-score-title">Hip-RSI Skoru</div><div class="q-score-prog" id="rsProg">0 / 12 soru yanıtlandı</div></div>
-      <div style="text-align:right"><div class="q-score-val" id="rsScore">—</div><div class="q-score-sub">/ 100</div></div>
-    </div>
-    <div class="q-group">
-      ${RSI_ITEMS.map((it, i) => `
-        <div class="q-item ih-untouched" id="rsItem${i}">
-          <div class="q-text"><span class="q-num">${i + 1}.</span> ${it.t}</div>
-          <div class="ih-val" id="rsVal${i}">50</div>
-          <input type="range" class="ih-slider" id="rsSl${i}" min="0" max="100" step="1" value="50" oninput="setRsi(${i}, this.value)">
-          <div class="ih-ends"><span>${it.lo}</span><span>${it.hi}</span></div>
-        </div>`).join('')}
-    </div>`;
-}
-
-function setRsi(i, v) {
-  v = parseInt(v);
-  rsiAns[i] = v;
-  document.getElementById('rsItem' + i).classList.remove('ih-untouched');
-  const col = v >= 70 ? '#16a34a' : v >= 40 ? '#d97706' : '#dc2626';
-  const el = document.getElementById('rsVal' + i);
-  el.textContent = v; el.style.color = col;
-  document.getElementById('rsSl' + i).style.setProperty('--thumb-color', col);
-  const done = rsiAns.filter(x => x !== null).length;
-  document.getElementById('rsProg').textContent = `${done} / 12 soru yanıtlandı`;
-  const sEl = document.getElementById('rsScore');
-  if (done < 12) { sEl.textContent = '—'; sEl.style.color = 'var(--muted)'; scores.hip_rsi = null; return; }
-  const val = Math.round(rsiAns.reduce((a, b) => a + b, 0) / 12 * 10) / 10;
-  scores.hip_rsi = val;
-  sEl.textContent = val;
-  sEl.style.color = val >= 70 ? '#16a34a' : val >= 50 ? '#d97706' : '#dc2626';
-}
-
-// ── SF-12 ─────────────────────────────────────────────────────────────────────
-// Resmi SF-12v1 puanlama (Ware/QualityMetric): PCS +56.57706, MCS +60.75781
-const SFC = {
-  g:  { bg:'#22c55e', dim:'#d1fae5', tx:'white', dtx:'#065f46' },
-  l:  { bg:'#84cc16', dim:'#ecfccb', tx:'white', dtx:'#3f6212' },
-  y:  { bg:'#eab308', dim:'#fef9c3', tx:'white', dtx:'#713f12' },
-  o:  { bg:'#f97316', dim:'#ffedd5', tx:'white', dtx:'#7c2d12' },
-  r:  { bg:'#ef4444', dim:'#fee2e2', tx:'white', dtx:'#7f1d1d' },
-  dr: { bg:'#b91c1c', dim:'#fecaca', tx:'white', dtx:'#7f1d1d' },
-};
-const SF_GOOD5 = [SFC.g, SFC.l, SFC.y, SFC.o, SFC.r];
-const SF_BAD5  = [SFC.r, SFC.o, SFC.y, SFC.l, SFC.g];
-const SF_BAD3  = [SFC.r, SFC.y, SFC.g];
-const SF_BAD2  = [SFC.r, SFC.g];
-const SF_GOOD6 = [SFC.g, SFC.l, SFC.y, SFC.o, SFC.r, SFC.dr];
-const SF_BAD6  = [SFC.dr, SFC.r, SFC.o, SFC.y, SFC.l, SFC.g];
 
 const SF12Q = {
   1:  { text: 'Genel olarak sağlığınız için aşağıdakilerden hangisini söyleyebilirsiniz?',
         opts: ['Mükemmel', 'Çok iyi', 'İyi', 'Orta', 'Kötü'],
-        colors: SF_GOOD5,
         w: [[0,0], [-1.31872,-0.06064], [-3.02396,0.03482], [-5.56461,-0.16891], [-8.37399,-1.71175]] },
   2:  { text: 'Orta düzeyde aktiviteler: masa taşımak, elektrik süpürgesiyle temizlik, bahçe işleri gibi',
         opts: ['Evet, çok kısıtlıyor', 'Evet, biraz kısıtlıyor', 'Hayır, hiç kısıtlamıyor'],
-        colors: SF_BAD3,
         w: [[-7.23216,3.93115], [-3.45555,1.8684], [0,0]] },
   3:  { text: 'Birkaç kat merdiven çıkmak',
         opts: ['Evet, çok kısıtlıyor', 'Evet, biraz kısıtlıyor', 'Hayır, hiç kısıtlamıyor'],
-        colors: SF_BAD3,
         w: [[-6.24397,2.68282], [-2.73557,1.43103], [0,0]] },
   4:  { text: 'İstediğinizden daha azını başardınız',
         opts: ['Evet', 'Hayır'],
-        colors: SF_BAD2,
         w: [[-4.61617,1.4406], [0,0]] },
   5:  { text: 'İşinizde veya diğer aktivitelerinizde kısıtlandınız',
         opts: ['Evet', 'Hayır'],
-        colors: SF_BAD2,
         w: [[-5.51747,1.66968], [0,0]] },
   6:  { text: 'İstediğinizden daha azını başardınız',
         opts: ['Evet', 'Hayır'],
-        colors: SF_BAD2,
         w: [[3.04365,-6.82672], [0,0]] },
   7:  { text: 'İşinizi veya diğer aktivitelerinizi her zamanki kadar dikkatli yapamadınız',
         opts: ['Evet', 'Hayır'],
-        colors: SF_BAD2,
         w: [[2.32091,-5.69921], [0,0]] },
   8:  { text: 'Son 4 hafta içinde ağrı, normal işinizi (hem ev dışında hem ev işlerinde) ne kadar etkiledi?',
         opts: ['Hiç etkilemedi', 'Çok az', 'Orta derecede', 'Oldukça', 'Aşırı derecede'],
-        colors: SF_GOOD5,
         w: [[0,0], [-3.80130,0.90384], [-6.50522,1.49384], [-8.38063,1.76691], [-11.25544,1.48619]] },
   9:  { text: 'Kendinizi sakin ve huzurlu hissettiniz',
         opts: ['Her zaman', 'Çoğu zaman', 'Oldukça sık', 'Bazen', 'Nadiren', 'Hiçbir zaman'],
-        colors: SF_GOOD6,
         w: [[0,0], [0.66514,-1.94949], [1.36689,-4.09842], [2.37241,-6.31121], [2.90426,-7.92717], [3.46638,-10.19085]] },
   10: { text: 'Kendinizi enerjik hissettiniz',
         opts: ['Her zaman', 'Çoğu zaman', 'Oldukça sık', 'Bazen', 'Nadiren', 'Hiçbir zaman'],
-        colors: SF_GOOD6,
         w: [[0,0], [-0.42251,-0.92057], [-1.14387,-1.65178], [-1.6185,-3.29805], [-2.02168,-4.88962], [-2.44706,-6.02409]] },
   11: { text: 'Kendinizi kederli ve hüzünlü hissettiniz',
         opts: ['Her zaman', 'Çoğu zaman', 'Oldukça sık', 'Bazen', 'Nadiren', 'Hiçbir zaman'],
-        colors: SF_BAD6,
         w: [[4.61446,-16.15395], [3.41593,-10.77911], [2.34247,-8.09914], [1.28044,-4.59055], [0.41188,-1.95934], [0,0]] },
   12: { text: 'Son 4 hafta içinde fiziksel sağlığınız veya duygusal sorunlarınız, sosyal aktivitelerinizi (arkadaş veya akraba ziyareti gibi) ne kadar süreyle engelledi?',
         opts: ['Her zaman', 'Çoğu zaman', 'Bazen', 'Nadiren', 'Hiçbir zaman'],
-        colors: SF_BAD5,
         w: [[-0.33682,-6.29724], [-0.94342,-8.26066], [-0.56193,-6.94676], [-0.18043,-5.63286], [0.11038,-3.13896]] },
 };
 
@@ -710,246 +239,222 @@ const SF12_GROUPS = [
   { title: 'F — Duygular ve Enerji',   intro: 'Son 4 hafta içinde ne kadar süreyle…',                                                      qs: [9, 10, 11] },
   { title: 'G — Sosyal Aktiviteler',   intro: '',                                                                                          qs: [12] },
 ];
-const sf12Answers = new Array(13).fill(0);
+const VAS_L = ['Hiç ağrı yok','Çok hafif ağrı','Hafif ağrı','Hafif-orta ağrı','Orta şiddette ağrı','Orta şiddette ağrı','Şiddetli ağrı','Çok şiddetli ağrı','Çok şiddetli ağrı','Dayanılmaz ağrı','Dayanılmaz ağrı'];
+// HOS: değer 4 = zorlanmıyorum … 0 = yapamıyorum; 'na' = kalça dışı nedenle yapmıyorum (paydaya girmez)
+const HOS_SEC = [[4, 'Zorlanmıyorum'], [3, 'Hafif zorlanıyorum'], [2, 'Orta derecede zorlanıyorum'], [1, 'Aşırı zorlanıyorum'], [0, 'Yapamıyorum']];
 
-function buildSf12() {
-  const cont = document.getElementById('sf12Container');
-  if (cont.dataset.built) return;
-  cont.dataset.built = '1';
-  const segs = n => {
-    const q = SF12Q[n], two = q.opts.length === 2;
-    return q.colors.map((c, i) =>
-      `<div class="lseg" data-i="${i}" style="background:${c.dim}">
-         <span class="lseg-num" style="color:${c.dtx}${two ? ';font-size:14px' : ''}">${two ? q.opts[i] : i + 1}</span>
-       </div>`).join('');
-  };
-  cont.innerHTML = `
-    <div class="q-intro"><strong>SF-12 Genel Sağlık Anketi</strong><br>
-      Son 4 haftayı düşünerek yanıtlayın. Fiziksel (PCS) ve Mental (MCS) sağlık puanı hesaplanır —
-      toplum ortalaması 50'dir, yüksek puan iyidir.</div>
-    <div class="q-score-card">
-      <div><div class="q-score-title">SF-12</div><div class="q-score-prog" id="sfProg">0 / 12 soru yanıtlandı</div></div>
-      <div style="display:flex; gap:18px;">
-        <div style="text-align:center"><div class="q-score-val" id="sfPcs" style="font-size:28px;color:var(--muted)">—</div><div class="q-score-sub">Fiziksel</div></div>
-        <div style="text-align:center"><div class="q-score-val" id="sfMcs" style="font-size:28px;color:var(--muted)">—</div><div class="q-score-sub">Mental</div></div>
-      </div>
-    </div>
-    ${SF12_GROUPS.map(g => `
-      <div class="q-group">
-        <div style="padding:12px 16px; background:#f9fafb; border-bottom:1px solid var(--border);">
-          <div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.06em;">${g.title}</div>
-          ${g.intro ? `<div style="font-size:13px;color:#374151;margin-top:4px;line-height:1.4;">${g.intro}</div>` : ''}
-        </div>
-        ${g.qs.map(n => `
-          <div class="q-item">
-            <div class="q-text"><span class="q-num">${n}.</span> ${SF12Q[n].text}</div>
-            <div class="lbar" id="sfbar${n}" data-n="${n}">${segs(n)}</div>
-            <div class="lbl-out" id="sflbl${n}"></div>
-          </div>`).join('')}
-      </div>`).join('')}`;
+// ═══ Durum (yarıda kalırsa bu cihazda saklanır) ═════════════════════════════
+const KAYIT = 'kalca_anket_' + (qp.get('id') || 'x') + '_' + (qp.get('fu') || 'x');
+let A = { fu: FU_MAP[qp.get('fu')] || deriveFU(), id: String(qp.get('id') || '').trim().toUpperCase(), tel: '', telYok: false,
+  side: sidePar ? (/sol/i.test(sidePar) ? 'Sol kalça' : 'Sağ kalça') : '',
+  vas: null, ih: Array(12).fill(null), adl: Array(HOS_ADL_ITEMS.length).fill(null), sp: Array(HOS_SPORT_ITEMS.length).fill(null),
+  mh: Array(MHHS_ITEMS.length).fill(null), rsi: Array(RSI_ITEMS.length).fill(null), sf: Array(13).fill(0) };
+let i = 0;
+const kaydet = () => { try { localStorage.setItem(KAYIT, JSON.stringify({ A, i })); } catch (e) {} };
 
-  cont.querySelectorAll('.lbar').forEach(bar => {
-    const n = parseInt(bar.dataset.n);
-    let active = false;
-    const pick = clientX => {
-      const r = bar.getBoundingClientRect();
-      const x = Math.max(0, Math.min(r.width, clientX - r.left));
-      const cnt = SF12Q[n].opts.length;
-      setSf12(n, Math.min(cnt - 1, Math.floor((x / r.width) * cnt)));
-    };
-    bar.addEventListener('pointerdown', e => { active = true; bar.setPointerCapture(e.pointerId); pick(e.clientX); e.preventDefault(); });
-    bar.addEventListener('pointermove', e => { if (active) pick(e.clientX); });
-    bar.addEventListener('pointerup', () => { active = false; });
-  });
+// ═══ Ekranlar ═══════════════════════════════════════════════════════════════
+const S = [{ k: 'giris' }, { k: 'bilgi' }];
+let n = 0;
+S.push({ k: 'vas', n: ++n, sec: 'Bölüm 1 / 7 · Ağrı' });
+IHOT_ITEMS.forEach((q, j) => { if (j > 0) S.push({ k: 'kaydir', set: 'ih', j, n: ++n, sec: 'Bölüm 2 / 7 · iHOT-12', q,
+  ust: j === 1 ? 'Son 1 ayı düşünün. Sol uç en kötü, sağ uç en iyi durum.' : '', lo: 'Çok kötü / aşırı', hi: 'Hiç sorun yok' }); });
+HOS_ADL_ITEMS.forEach((q, j) => S.push({ k: 'hos', set: 'adl', j, n: ++n, sec: 'Bölüm 3 / 7 · Günlük yaşam', q,
+  ust: 'Son bir hafta içinde kalçanız nedeniyle bu aktivitede ne kadar zorlandınız?' }));
+HOS_SPORT_ITEMS.forEach((q, j) => S.push({ k: 'hos', set: 'sp', j, n: ++n, sec: 'Bölüm 4 / 7 · Spor', q,
+  ust: 'Spor ve rekreasyon aktivitelerinde kalçanız nedeniyle ne kadar zorlanıyorsunuz?' }));
+MHHS_ITEMS.forEach((it, j) => S.push({ k: 'secim', set: 'mh', j, n: ++n, sec: 'Bölüm 5 / 7 · Kalça fonksiyonu', q: it.q,
+  ust: 'Size en uygun seçeneği işaretleyin.', opts: it.opts.map(o => o[0]) }));
+RSI_ITEMS.forEach((it, j) => S.push({ k: 'kaydir', set: 'rsi', j, n: ++n, sec: 'Bölüm 6 / 7 · Spora dönüş', q: it.t,
+  ust: j === 0 ? 'Sporunuza dönme konusunda şu anki duygularınızı düşünün. Sporla ilgilenmiyorsanız en yakın hissettiğiniz noktayı seçin.' : '', lo: it.lo, hi: it.hi }));
+SF12_GROUPS.forEach(g => g.qs.forEach(qn => S.push({ k: 'secim', set: 'sf', j: qn, n: ++n, sec: 'Bölüm 7 / 7 · Genel sağlık', q: SF12Q[qn].text,
+  ust: g.intro || (qn === 1 ? 'Son 4 haftayı düşünün.' : ''), opts: SF12Q[qn].opts })));
+const TOPLAM = n;
+S.push({ k: 'gonder' }, { k: 'bitti' });
+
+// ═══ Yardımcılar ════════════════════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const vasRenk = v => v <= 3 ? '#1f5cff' : v <= 6 ? '#a35d00' : '#ff2d55';
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), 2600); }
+const HUE = ['#1f5cff', '#3d6bff', '#d98a00', '#ff5a7a', '#e0163f'];
+function yokus(v) {                                  // v: 4 zorlanmıyorum … 0 yapamıyorum
+  const k = 4 - v, st = `style="--hueD:${HUE[k]}"`;
+  if (k === 4) return `<svg class="ic" viewBox="0 0 44 30" ${st}><path d="M4 25 L40 2 L40 27 L4 27 Z" fill="${HUE[4]}" fill-opacity=".08"/>
+    <path d="M4 25 L40 2" stroke="${HUE[4]}" stroke-opacity=".3" stroke-width="2.2" fill="none" stroke-linecap="round"/><path class="hl x" d="M15 6 L31 22 M31 6 L15 22"/></svg>`;
+  const tepe = [25, 18, 10, 3][k], y = x => 25 - (25 - tepe) * (x - 4) / 36;
+  return `<svg class="ic" viewBox="0 0 44 30" ${st}><path class="h" d="M4 25 L40 ${tepe} L40 27 L4 27 Z"/><path class="hl" d="M4 25 L40 ${tepe}"/>
+    <circle cx="15" cy="${(y(15) - 4).toFixed(1)}" r="3.2" fill="${HUE[k]}"/></svg>`;
 }
 
-function setSf12(n, idx) {
-  sf12Answers[n] = idx + 1;
-  const q = SF12Q[n], bar = document.getElementById('sfbar' + n);
-  bar.classList.add('touched');
-  bar.querySelectorAll('.lseg').forEach(sg => {
-    const si = parseInt(sg.dataset.i), c = q.colors[si], on = si === idx;
-    sg.classList.toggle('sel', on);
-    sg.style.background = on ? c.bg : c.dim;
-    sg.querySelector('.lseg-num').style.color = on ? c.tx : c.dtx;
-  });
-  const lb = document.getElementById('sflbl' + n);
-  lb.textContent = q.opts[idx]; lb.style.color = q.colors[idx].bg;
-  updateSf12();
+// ═══ Puanlama — eski formla aynı ════════════════════════════════════════════
+function skorlar() {
+  const ih = A.ih.slice(); ih[0] = A.vas === null ? null : 100 - A.vas * 10;      // iHOT 1. madde = ağrı VAS'ından
+  const ort = a => a.every(v => v !== null) ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : null;
+  const hos = a => { const s = a.filter(v => typeof v === 'number'); return s.length ? Math.round(s.reduce((x, y) => x + y, 0) / (s.length * 4) * 1000) / 10 : null; };
+  let pcs = null, mcs = null;
+  if (A.sf.slice(1).every(v => v > 0)) {
+    pcs = 56.57706; mcs = 60.75781;
+    for (let q = 1; q <= 12; q++) { const w = SF12Q[q].w[A.sf[q] - 1]; pcs += w[0]; mcs += w[1]; }
+    pcs = Math.round(pcs * 10) / 10; mcs = Math.round(mcs * 10) / 10;
+  }
+  const mh = A.mh.every(v => v !== null) ? Math.round(A.mh.reduce((x, y) => x + y, 0) * 1.1 * 10) / 10 : null;
+  return { vas: A.vas, ihot12: ort(ih), hos_adl: hos(A.adl), hos_sport: hos(A.sp), mhhs: mh, hip_rsi: ort(A.rsi), sf12_pcs: pcs, sf12_mcs: mcs };
 }
 
-function updateSf12() {
-  const done = sf12Answers.slice(1).filter(v => v > 0).length;
-  document.getElementById('sfProg').textContent = `${done} / 12 soru yanıtlandı`;
-  const p = document.getElementById('sfPcs'), m = document.getElementById('sfMcs');
-  if (done < 12) {
-    scores.sf12_pcs = null; scores.sf12_mcs = null;
-    p.textContent = '—'; p.style.color = 'var(--muted)';
-    m.textContent = '—'; m.style.color = 'var(--muted)';
-    return;
+// ═══ Çizim ══════════════════════════════════════════════════════════════════
+let yon = 'ileri';
+function ciz() {
+  const s = S[i];
+  let b = '', f = '';
+  if (s.k === 'giris') {
+    const yer = [['Dönem', FU_AD[A.fu]]];
+    if (A.side) yer.push(['Taraf', A.side]);
+    else if (daysPostOp !== null && A.fu !== 'Pre-op') yer.push(['Ameliyattan bu yana', daysPostOp + ' gün']);
+    b = `<div class="sec">Kalça değerlendirmesi</div>
+      <div class="hello">Merhaba${patientName ? ',<br><span>' + esc(patientName) + '</span>' : ''}</div>
+      <p class="qs" style="margin:0">${A.fu === 'Pre-op' ? 'Ameliyat öncesi durumunuzu öğrenmek istiyoruz.' : 'Kalçanızın iyileşme sürecini takip ediyoruz.'} Yanıtlarınız doğrudan doktorunuza iletilir.</p>
+      <div class="chips">${yer.map(x => `<div class="chip"><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('')}</div>
+      <div class="liste">${[['Ağrı', 1], ['Yaşam kalitesi (iHOT-12)', 11], ['Günlük yaşam (HOS)', HOS_ADL_ITEMS.length], ['Spor (HOS)', HOS_SPORT_ITEMS.length],
+        ['Kalça fonksiyonu (mHHS)', MHHS_ITEMS.length], ['Spora dönüş (Hip-RSI)', RSI_ITEMS.length], ['Genel sağlık (SF-12)', 12]]
+        .map(x => `<div>${x[0]}<em>${x[1]} soru</em></div>`).join('')}</div>`;
+    f = `<button class="cta" data-ileri>Başla · yaklaşık 12 dakika</button>`;
+  } else if (s.k === 'bilgi') {
+    b = `<div class="sec">Bilgileriniz</div><h1 class="q">Bilgilerinizi kontrol edin</h1>
+      ${patientName ? `<div class="row" style="border-top:0"><span>Ad soyad</span><b>${esc(patientName)}</b></div>` : ''}
+      ${surgeryDateStr ? `<div class="row"><span>Ameliyat tarihi</span><b>${new Date(surgeryDateStr + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</b></div>` : ''}
+      ${qp.get('id') ? `<div class="row"><span>Protokol no</span><b>${esc(A.id)}</b></div>` : `<div class="alt" id="protK"><h3>Protokol numaranız</h3>
+        <p>Hastane kaydınızdaki protokol / dosya numarası. Bilmiyorsanız size anketi veren hekime sorabilirsiniz.</p>
+        <input class="inp" id="prot" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Protokol / dosya no" value="${esc(A.id)}"></div>`}
+      <div class="alt"><h3>Hangi dönemi dolduruyorsunuz?</h3><p>Geçmiş bir kontrolü sonradan dolduruyorsanız o dönemi seçin.</p>
+        <div class="seg" style="--n:4">${['Pre-op', '3. Ay', '6. Ay', '12. Ay'].map(x => `<button type="button" data-fu="${x}" class="${A.fu === x ? 'on' : ''}">${x === 'Pre-op' ? 'Öncesi' : FU_AD[x]}</button>`).join('')}</div></div>
+      ${sidePar ? '' : `<div class="alt" id="sideK"><h3>Hangi kalçanız?</h3><div class="seg" style="--n:2">${['Sağ kalça', 'Sol kalça'].map(x => `<button type="button" data-side="${x}" class="${A.side === x ? 'on' : ''}">${x}</button>`).join('')}</div></div>`}
+      ${A.fu === 'Pre-op' ? `<div class="alt" id="telK"><h3>Cep telefonunuz</h3><p>Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Yalnızca bu amaçla kullanılır.</p>
+        <input class="inp" id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XX XXX XX XX" value="${esc(A.tel)}">
+        <label class="check"><input type="checkbox" id="telYok"${A.telYok ? ' checked' : ''}> Telefon numarası vermek istemiyorum</label></div>` : ''}`;
+    f = `<div class="hint" id="hint"></div><button class="cta" data-bilgi>Devam</button>`;
+  } else if (s.k === 'vas') {
+    const v = A.vas;
+    b = `<div class="sec">${s.sec}</div><h1 class="q">Son zamanlarda kalçanızdaki ortalama ağrı ne kadar?</h1>
+      <div class="vas"><b id="vb" style="${v !== null ? 'color:' + vasRenk(v) : ''}">${v ?? '—'}</b><span id="vl" style="color:${v !== null ? vasRenk(v) : 'var(--mute)'}">${v !== null ? VAS_L[v] : 'Kaydırıcıyı hareket ettirin'}</span>
+      <input type="range" id="vr" min="0" max="10" step="1" value="${v ?? 5}" style="--tr:linear-gradient(90deg,#e9f0ff,#1f5cff 35%,#f0a04b 60%,#ff2d55);--th:${v !== null ? vasRenk(v) : '#c4c7cd'}">
+      <div class="ends"><span>Ağrı yok</span><span>Dayanılmaz</span></div></div>`;
+    f = `<div class="hint" id="hint"></div><button class="cta${v === null ? ' off' : ''}" data-kaydir="vas">Devam</button>`;
+  } else if (s.k === 'kaydir') {
+    const v = A[s.set][s.j];
+    b = `<div class="sec">${s.sec}</div>${s.ust ? `<p class="qs" style="margin-bottom:10px">${esc(s.ust)}</p>` : ''}<h1 class="q">${esc(s.q)}</h1>
+      <div class="sv${v !== null ? ' on' : ''}" id="sv">${v ?? '—'}</div>
+      <input type="range" id="sr" min="0" max="100" step="1" value="${v ?? 50}" style="--tr:linear-gradient(90deg,#ffd9e1,#e9f0ff 55%,#1f5cff);--th:${v !== null ? '#0b0b0c' : '#c4c7cd'}">
+      <div class="ends"><span>${esc(s.lo)}</span><span>${esc(s.hi)}</span></div>`;
+    f = `<div class="hint" id="hint"></div><button class="cta${v === null ? ' off' : ''}" data-kaydir="${s.set}">Devam</button>`;
+  } else if (s.k === 'hos' && s.set) {
+    const v = A[s.set][s.j];
+    b = `<div class="sec">${s.sec}</div><p class="qs" style="margin-bottom:4px">${esc(s.ust)}</p><h1 class="q" style="margin-bottom:20px">${esc(s.q)}</h1>
+      <div class="opts">${HOS_SEC.map(o => `<button type="button" class="opt${v === o[0] ? ' on' : ''}" data-sec="${o[0]}">${o[1]}${yokus(o[0])}</button>`).join('')}
+        <button type="button" class="opt na${v === 'na' ? ' on' : ''}" data-sec="na">Bu aktiviteyi kalçam dışındaki nedenlerle yapmıyorum</button></div>`;
+  } else if (s.k === 'secim') {
+    const v = s.set === 'sf' ? A.sf[s.j] - 1 : (A.mh[s.j] === null ? -1 : MHHS_ITEMS[s.j].opts.findIndex(o => o[1] === A.mh[s.j]));
+    b = `<div class="sec">${s.sec}</div>${s.ust ? `<p class="qs" style="margin-bottom:4px">${esc(s.ust)}</p>` : ''}<h1 class="q" style="margin-bottom:20px">${esc(s.q)}</h1>
+      <div class="opts">${s.opts.map((o, k) => `<button type="button" class="opt${v === k ? ' on' : ''}" data-sec="${k}">${esc(o)}</button>`).join('')}</div>`;
+  } else if (s.k === 'gonder') {
+    b = `<div class="done" style="padding-top:6vh"><h1 class="q" style="font-size:30px">Tüm sorular yanıtlandı</h1>
+      <p class="qs">Göndermeden önce bir yanıtı değiştirmek isterseniz <b>‹ Geri</b> ile dönebilirsiniz.</p></div>`;
+    f = `<div class="hint" id="hint"></div><button class="cta" id="gonderBtn" data-gonder>Yanıtları gönder</button>`;
+  } else {
+    b = `<div class="done"><svg class="ring" viewBox="0 0 120 120"><circle class="t" cx="60" cy="60" r="54"/><circle class="a" cx="60" cy="60" r="54" transform="rotate(-90 60 60)"/><path d="M40 61 L54 75 L81 46"/></svg>
+      <h1 class="q" style="font-size:30px">Teşekkürler</h1><p class="qs">Yanıtlarınız doktorunuza iletildi.<br>Bu sayfayı kapatabilirsiniz.</p></div>`;
   }
-  let pcs = 56.57706, mcs = 60.75781;
-  for (let n = 1; n <= 12; n++) {
-    const w = SF12Q[n].w[sf12Answers[n] - 1];
-    pcs += w[0]; mcs += w[1];
-  }
-  scores.sf12_pcs = Math.round(pcs * 10) / 10;
-  scores.sf12_mcs = Math.round(mcs * 10) / 10;
-  const col = v => v >= 50 ? '#16a34a' : v >= 40 ? '#d97706' : '#dc2626';
-  p.textContent = scores.sf12_pcs; p.style.color = col(scores.sf12_pcs);
-  m.textContent = scores.sf12_mcs; m.style.color = col(scores.sf12_mcs);
+  $('body').className = 'body ' + yon;
+  $('body').innerHTML = b; $('foot').innerHTML = f;
+  $('body').scrollTop = 0;
+  $('back').classList.toggle('gizli', i === 0 || s.k === 'bitti');
+  $('meta').innerHTML = s.n ? `<b>${s.n}</b> / ${TOPLAM}` : '';
+  $('prog').style.width = (s.k === 'gonder' || s.k === 'bitti' ? 100 : Math.round((s.n || 0) / TOPLAM * 100)) + '%';
+  bagla();
+}
+function git(d) { yon = d > 0 ? 'ileri' : 'geri'; i = Math.max(0, Math.min(S.length - 1, i + d)); kaydet(); ciz(); }
+
+function bagla() {
+  const vr = $('vr');
+  if (vr) vr.oninput = () => { const v = +vr.value, c = vasRenk(v); A.vas = v;
+    $('vb').textContent = v; $('vb').style.color = c; $('vl').textContent = VAS_L[v]; $('vl').style.color = c;
+    vr.style.setProperty('--th', c); document.querySelector('.cta').classList.remove('off'); $('hint').textContent = ''; kaydet(); };
+  const sr = $('sr');
+  if (sr) sr.oninput = () => { const s = S[i]; A[s.set][s.j] = +sr.value;
+    $('sv').textContent = sr.value; $('sv').classList.add('on'); sr.style.setProperty('--th', '#0b0b0c');
+    document.querySelector('.cta').classList.remove('off'); $('hint').textContent = ''; kaydet(); };
+  const tel = $('tel'), yok = $('telYok'), prot = $('prot');
+  if (tel) tel.oninput = () => { A.tel = tel.value; $('hint').textContent = ''; kaydet(); };
+  if (yok) yok.onchange = () => { A.telYok = yok.checked; $('hint').textContent = ''; kaydet(); };
+  if (prot) prot.oninput = () => { A.id = prot.value.trim().toUpperCase(); $('hint').textContent = ''; kaydet(); };
 }
 
-// ── Navigasyon ────────────────────────────────────────────────────────────────
-const headerMeta = [
-  { label: 'Kalça Değerlendirmesi', title: 'Hoş Geldiniz' },
-  { label: 'Hasta Bilgileri',       title: 'Bilgilerinizi Doğrulayın' },
-  { label: 'Bölüm 1 / 6',           title: 'Ağrı Değerlendirmesi' },
-  { label: 'Bölüm 2 / 6',           title: 'iHOT-12' },
-  { label: 'Bölüm 3 / 6',           title: 'HOS — Günlük Yaşam' },
-  { label: 'Bölüm 3 / 6',           title: 'HOS — Spor' },
-  { label: 'Bölüm 4 / 6',           title: 'mHHS' },
-  { label: 'Bölüm 5 / 6',           title: 'Hip-RSI' },
-  { label: 'Bölüm 6 / 6',           title: 'SF-12' },
-  { label: '',                      title: '' },
-];
-const btnLabels = ['Başla','Devam →','İleri →','İleri →','İleri →','İleri →','İleri →','İleri →','Gönder',''];
-let currentSection = 0;
+$('back').onclick = () => git(-1);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ileri],[data-bilgi],[data-kaydir],[data-sec],[data-fu],[data-side],[data-gonder]');
+  if (!b) return;
+  const s = S[i];
+  if (b.dataset.ileri !== undefined) return git(1);
+  if (b.dataset.fu) { A.fu = b.dataset.fu; kaydet(); yon = ''; return ciz(); }
+  if (b.dataset.side) { A.side = b.dataset.side; kaydet(); document.querySelectorAll('[data-side]').forEach(x => x.classList.toggle('on', x === b)); return; }
+  if (b.dataset.bilgi !== undefined) {
+    const h = $('hint');
+    if (A.id.length < 4) { h.textContent = 'Protokol numaranızı yazın.'; $('prot') && $('prot').focus(); return; }
+    if (!A.side) { h.textContent = 'Hangi kalçanız olduğunu seçin.'; return; }
+    if (A.fu === 'Pre-op' && A.tel.replace(/\D/g, '').length < 10 && !A.telYok) { h.textContent = 'Telefon numaranızı yazın ya da “vermek istemiyorum” seçin.'; return; }
+    return git(1);
+  }
+  if (b.dataset.kaydir) {
+    const bos = b.dataset.kaydir === 'vas' ? A.vas === null : A[s.set][s.j] === null;
+    if (bos) { $('hint').textContent = 'Devam etmek için kaydırıcıyı hareket ettirin.'; return; }
+    return git(1);
+  }
+  if (b.dataset.sec !== undefined) {
+    const k = b.dataset.sec;
+    if (s.k === 'hos') A[s.set][s.j] = k === 'na' ? 'na' : +k;
+    else if (s.set === 'sf') A.sf[s.j] = +k + 1;
+    else A.mh[s.j] = MHHS_ITEMS[s.j].opts[+k][1];
+    kaydet();
+    document.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o === b));
+    return setTimeout(() => { if (S[i] === s) git(1); }, 320);
+  }
+  if (b.dataset.gonder !== undefined) gonder();
+});
 
-function showSection(n) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById('sec' + n).classList.add('active');
-  currentSection = n;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  const navBar = document.getElementById('navBar');
-  if (n === 9) { navBar.style.display = 'none'; return; }
-  navBar.style.display = 'flex';
-  document.getElementById('btnBack').style.display = n > 0 ? 'block' : 'none';
-  document.getElementById('btnNext').textContent = btnLabels[n] || 'İleri →';
-  document.getElementById('btnNext').disabled = false;
-  document.getElementById('headerLabel').textContent = headerMeta[n].label;
-  document.getElementById('headerTitle').textContent = headerMeta[n].title;
-  document.getElementById('progressFill').style.width = [2, 10, 20, 34, 48, 60, 72, 86, 96, 100][n] + '%';
-
-  if (n === 3) buildIhot();
-  if (n === 4) buildHos('hosAdlContainer', HOS_ADL_ITEMS, hosAdlAns, 'ha',
-      'HOS — Günlük Yaşam (ADL)', '<strong>HOS · Günlük Yaşam Alt Ölçeği</strong><br>Son bir hafta içinde <strong>kalçanız nedeniyle</strong> aşağıdaki aktivitelerde ne kadar zorlandığınızı işaretleyin. Yapmadığınız aktiviteler için “N/A” seçeneğini kullanın.', 'haScore', 'haProg');
-  if (n === 5) buildHos('hosSportContainer', HOS_SPORT_ITEMS, hosSportAns, 'hs',
-      'HOS — Spor', '<strong>HOS · Spor Alt Ölçeği</strong><br>Spor ve rekreasyon aktivitelerinde <strong>kalçanız nedeniyle</strong> yaşadığınız zorluğu işaretleyin. Yapmadığınız aktiviteler için “N/A” seçeneğini kullanın.', 'hsScore', 'hsProg');
-  if (n === 6) buildMhhs();
-  if (n === 7) buildRsi();
-  if (n === 8) buildSf12();
+// ═══ Gönderim ═══════════════════════════════════════════════════════════════
+async function gonder() {
+  const btn = $('gonderBtn'); if (btn.disabled) return;
+  // Eksik soru varsa ilkine götür (kaydedilmiş yarım anket ya da geri gidip boşaltılmış yanıt)
+  const eksik = S.findIndex(s => s.n && (s.k === 'vas' ? A.vas === null : s.set === 'sf' ? !A.sf[s.j] : A[s.set] && A[s.set][s.j] === null));
+  if (eksik > -1) { yon = 'geri'; i = eksik; ciz(); toast('Yanıtlanmamış bir soru var'); return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Gönderiliyor…';
+  const now = new Date(), sk = skorlar();
+  const payload = Object.assign({
+    module: 'hip', timestamp: now.toISOString(), date: now.toLocaleDateString('tr-TR'), time: now.toLocaleTimeString('tr-TR'),
+    patientId: A.id, patientName: patientName || 'Hasta',
+    phone: (A.fu === 'Pre-op' && A.tel.trim()) || undefined,
+    diagnosis: 'Kalça Artroskopisi', surgeryDate: surgeryDateStr, daysPostOp: daysPostOp !== null ? daysPostOp : '',
+    surgeryLeg: A.side, followup: A.fu,
+  }, sk);
+  try {
+    await Promise.race([
+      fetch(APPS_SCRIPT_URL + '?data=' + encodeURIComponent(JSON.stringify(payload)), { mode: 'no-cors' }),
+      new Promise((_, r) => setTimeout(() => r(new Error('zaman')), 15000)),
+    ]);
+    try { localStorage.removeItem(KAYIT); } catch (e) {}
+    i = S.length - 1; yon = 'ileri'; ciz();
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Tekrar dene';
+    $('hint').textContent = 'Gönderilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin; yanıtlarınız kaybolmadı.';
+  }
 }
 
-function sars(el) { el.style.animation = 'none'; el.offsetHeight; el.style.animation = 'shake 0.35s ease'; }
-function goNext() {
-  // Protokol no zorunlu: kayıt ve takipler bu numarayla aynı hastaya bağlanır
-  if (currentSection === 1 && !activeId) {
-    const v = (document.getElementById('protInput').value || '').trim().toUpperCase();
-    if (v.length < 4) { sars(document.getElementById('protPick')); document.getElementById('protInput').focus(); return; }
-    activeId = v;
-  }
-  if (currentSection === 1 && selectedFU === 'Pre-op') {
-    const rakam = (document.getElementById('telInput').value || '').replace(/\D/g, '').length;
-    if (rakam < 10 && !document.getElementById('telYok').checked) {
-      sars(document.getElementById('telPick')); document.getElementById('telInput').focus(); return;
-    }
-  }
-  if (currentSection === 1 && !activeSide) {
-    const p = document.getElementById('sidePicker');
-    p.style.animation = 'none'; p.offsetHeight; p.style.animation = 'shake 0.35s ease';
-    return;
-  }
-  if (currentSection === 3) {
-    const done = ihotAns.filter(v => v !== null).length;
-    if (done < 12) { alert(`iHOT-12: lütfen tüm soruları yanıtlayın. Şu an ${done}/12 yanıtlandı.`); return; }
-  }
-  if (currentSection === 4 || currentSection === 5) {
-    const arr = currentSection === 4 ? hosAdlAns : hosSportAns;
-    const done = arr.filter(v => v !== null).length;
-    if (done < arr.length) { alert(`Lütfen tüm maddeleri yanıtlayın (yapmadığınız aktiviteler için N/A). Şu an ${done}/${arr.length}.`); return; }
-  }
-  if (currentSection === 6) {
-    const done = mhhsAns.filter(v => v !== null).length;
-    if (done < 8) { alert(`mHHS: lütfen tüm maddeleri yanıtlayın. Şu an ${done}/8.`); return; }
-  }
-  if (currentSection === 7) {
-    const done = rsiAns.filter(v => v !== null).length;
-    if (done < 12) { alert(`Hip-RSI: lütfen tüm soruları yanıtlayın. Şu an ${done}/12.`); return; }
-  }
-  if (currentSection === 8) {
-    const done = sf12Answers.slice(1).filter(v => v > 0).length;
-    if (done < 12) { alert(`SF-12: lütfen tüm soruları yanıtlayın. Şu an ${done}/12.`); return; }
-    submitForm();
-    return;
-  }
-  showSection(currentSection + 1);
+// ═══ Açılış: yarım kalmış anket varsa kaldığı yerden ════════════════════════
+try {
+  const k = JSON.parse(localStorage.getItem(KAYIT) || 'null');
+  if (k && k.A && k.i > 1 && k.i < S.length - 1) { A = Object.assign(A, k.A); i = k.i; setTimeout(() => toast('Kaldığınız yerden devam ediyorsunuz'), 400); }
+} catch (e) {}
+ciz();
 }
-
-function goBack() { if (currentSection > 0) showSection(currentSection - 1); }
-
-// ── Gönderim ──────────────────────────────────────────────────────────────────
-function submitForm() {
-  const btn = document.getElementById('btnNext');
-  btn.innerHTML = '<span class="spinner"></span>Gönderiliyor...';
-  btn.disabled = true;
-
-  const now = new Date();
-  const payload = {
-    module:       'hip',
-    timestamp:    now.toISOString(),
-    date:         now.toLocaleDateString('tr-TR'),
-    time:         now.toLocaleTimeString('tr-TR'),
-    patientId: activeId, patientName,
-    phone: (selectedFU === 'Pre-op' && document.getElementById('telInput').value.trim()) || undefined,
-    diagnosis:    'Kalça Artroskopisi',
-    surgeryDate:  surgeryDateStr,
-    daysPostOp:   daysPostOp !== null ? daysPostOp : '',
-    surgeryLeg:   activeSide,
-    followup:     selectedFU,
-    vas:          scores.vas,
-    ihot12:       scores.ihot12,
-    mhhs:         scores.mhhs,
-    hos_adl:      scores.hos_adl,
-    hos_sport:    scores.hos_sport,
-    hip_rsi:      scores.hip_rsi,
-    sf12_pcs:     scores.sf12_pcs,
-    sf12_mcs:     scores.sf12_mcs,
-  };
-
-  const getUrl = APPS_SCRIPT_URL + '?data=' + encodeURIComponent(JSON.stringify(payload));
-  const popup = window.open(getUrl, 'prom_submit', 'width=1,height=1,left=0,top=0');
-  setTimeout(() => {
-    try { if (popup) popup.close(); } catch (e) {}
-    showSuccess();
-  }, 2500);
-}
-
-function showSuccess() {
-  document.getElementById('finalVas').textContent   = scores.vas + ' / 10';
-  document.getElementById('finalIhot').textContent  = scores.ihot12 !== null ? scores.ihot12 : '—';
-  document.getElementById('finalAdl').textContent   = scores.hos_adl !== null ? scores.hos_adl : '—';
-  document.getElementById('finalSport').textContent = scores.hos_sport !== null ? scores.hos_sport : '—';
-  document.getElementById('finalMhhs').textContent = scores.mhhs !== null ? scores.mhhs : '—';
-  document.getElementById('finalRsi').textContent  = scores.hip_rsi !== null ? scores.hip_rsi : '—';
-  document.getElementById('finalPcs').textContent  = scores.sf12_pcs !== null ? scores.sf12_pcs : '—';
-  document.getElementById('finalMcs').textContent  = scores.sf12_mcs !== null ? scores.sf12_mcs : '—';
-  showSection(9);
-}
-
-// ── Başlangıç ─────────────────────────────────────────────────────────────────
-document.getElementById('welcomeName').textContent = patientName;
-document.getElementById('demoName').textContent    = patientName;
-document.getElementById('demoDate').textContent    = fmtDate(surgeryDateStr);
-document.getElementById('demoDays').textContent    = daysPostOp !== null ? daysPostOp + '. gün' : '—';
-document.getElementById('chipDays').textContent    = daysPostOp !== null ? daysPostOp + '. gün' : '—';
-updateVAS(5);
-selectFU(selectedFU);
-if (activeSide) selectSide(activeSide); else document.getElementById('chipSide').textContent = '—';
-document.getElementById('protPick').style.display = activeId ? 'none' : '';
-telGoster();
-showSection(0);
 </script>
 </body>
 </html>
