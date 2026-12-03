@@ -130,6 +130,8 @@ function deriveFU() {
   return '12. Ay';
 }
 const sidePar = qp.get('leg') || '';
+// Hekimin girdiği numaranın son 4 hanesi (kısa linkten). Varsa hasta yalnız onaylar.
+const T4 = (qp.get('t4') || '').replace(/\D/g, '').slice(-4);
 
 // ═══ Ölçekler — eski formdan harfi harfine (puanlama değişmedi) ═══════════
 const HOS_ADL_ITEMS = [
@@ -245,7 +247,7 @@ const HOS_SEC = [[4, 'Zorlanmıyorum'], [3, 'Hafif zorlanıyorum'], [2, 'Orta de
 
 // ═══ Durum (yarıda kalırsa bu cihazda saklanır) ═════════════════════════════
 const KAYIT = 'kalca_anket_' + (qp.get('id') || 'x') + '_' + (qp.get('fu') || 'x');
-let A = { fu: FU_MAP[qp.get('fu')] || deriveFU(), id: String(qp.get('id') || '').trim().toUpperCase(), tel: '', telYok: false,
+let A = { fu: FU_MAP[qp.get('fu')] || deriveFU(), id: String(qp.get('id') || '').trim().toUpperCase(), tel: '', telYok: false, telOnay: null,
   side: sidePar ? (/sol/i.test(sidePar) ? 'Sol kalça' : 'Sağ kalça') : '',
   vas: null, ih: Array(12).fill(null), adl: Array(HOS_ADL_ITEMS.length).fill(null), sp: Array(HOS_SPORT_ITEMS.length).fill(null),
   mh: Array(MHHS_ITEMS.length).fill(null), rsi: Array(RSI_ITEMS.length).fill(null), sf: Array(13).fill(0) };
@@ -301,6 +303,18 @@ function skorlar() {
   return { vas: A.vas, ihot12: ort(ih), hos_adl: hos(A.adl), hos_sport: hos(A.sp), mhhs: mh, hip_rsi: ort(A.rsi), sf12_pcs: pcs, sf12_mcs: mcs };
 }
 
+// Telefon: hekim girdiyse son 4 hane gösterilip onay istenir; yoksa ya da "farklı" denirse yazılır
+function telBlok() {
+  if (T4 && A.telOnay !== false) return `<div class="alt" id="telK"><h3>Cep telefonunuz</h3>
+    <p>Kayıtlı numaranız <b style="color:var(--ink);font-variant-numeric:tabular-nums">${T4.slice(0, 2)} ${T4.slice(2)}</b> ile bitiyor. Bu sizin numaranız mı?</p>
+    <div class="seg" style="--n:2"><button type="button" data-telonay="1" class="${A.telOnay === true ? 'on' : ''}">Evet, doğru</button>
+      <button type="button" data-telonay="0">Hayır, farklı</button></div></div>`;
+  return `<div class="alt" id="telK"><h3>Cep telefonunuz</h3>
+    <p>${T4 ? 'Güncel numaranızı yazın.' : 'Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Yalnızca bu amaçla kullanılır.'}</p>
+    <input class="inp" id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XX XXX XX XX" value="${esc(A.tel)}">
+    <label class="check"><input type="checkbox" id="telYok"${A.telYok ? ' checked' : ''}> Telefon numarası vermek istemiyorum</label></div>`;
+}
+
 // ═══ Çizim ══════════════════════════════════════════════════════════════════
 let yon = 'ileri';
 function ciz() {
@@ -325,12 +339,11 @@ function ciz() {
       ${qp.get('id') ? `<div class="row"><span>Protokol no</span><b>${esc(A.id)}</b></div>` : `<div class="alt" id="protK"><h3>Protokol numaranız</h3>
         <p>Hastane kaydınızdaki protokol / dosya numarası. Bilmiyorsanız size anketi veren hekime sorabilirsiniz.</p>
         <input class="inp" id="prot" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Protokol / dosya no" value="${esc(A.id)}"></div>`}
+      ${telBlok()}
       <div class="alt"><h3>Hangi dönemi dolduruyorsunuz?</h3><p>Geçmiş bir kontrolü sonradan dolduruyorsanız o dönemi seçin.</p>
         <div class="seg" style="--n:4">${['Pre-op', '3. Ay', '6. Ay', '12. Ay'].map(x => `<button type="button" data-fu="${x}" class="${A.fu === x ? 'on' : ''}">${x === 'Pre-op' ? 'Öncesi' : FU_AD[x]}</button>`).join('')}</div></div>
       ${sidePar ? '' : `<div class="alt" id="sideK"><h3>Hangi kalçanız?</h3><div class="seg" style="--n:2">${['Sağ kalça', 'Sol kalça'].map(x => `<button type="button" data-side="${x}" class="${A.side === x ? 'on' : ''}">${x}</button>`).join('')}</div></div>`}
-      ${A.fu === 'Pre-op' ? `<div class="alt" id="telK"><h3>Cep telefonunuz</h3><p>Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Yalnızca bu amaçla kullanılır.</p>
-        <input class="inp" id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XX XXX XX XX" value="${esc(A.tel)}">
-        <label class="check"><input type="checkbox" id="telYok"${A.telYok ? ' checked' : ''}> Telefon numarası vermek istemiyorum</label></div>` : ''}`;
+      `;
     f = `<div class="hint" id="hint"></div><button class="cta" data-bilgi>Devam</button>`;
   } else if (s.k === 'vas') {
     const v = A.vas;
@@ -390,17 +403,23 @@ function bagla() {
 
 $('back').onclick = () => git(-1);
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-ileri],[data-bilgi],[data-kaydir],[data-sec],[data-fu],[data-side],[data-gonder]');
+  const b = e.target.closest('[data-ileri],[data-bilgi],[data-kaydir],[data-sec],[data-fu],[data-side],[data-gonder],[data-telonay]');
   if (!b) return;
   const s = S[i];
   if (b.dataset.ileri !== undefined) return git(1);
   if (b.dataset.fu) { A.fu = b.dataset.fu; kaydet(); yon = ''; return ciz(); }
+  if (b.dataset.telonay) {
+    A.telOnay = b.dataset.telonay === '1'; kaydet();
+    if (!A.telOnay) { yon = ''; ciz(); setTimeout(() => $('tel') && $('tel').focus(), 50); return; }
+    document.querySelectorAll('[data-telonay]').forEach(x => x.classList.toggle('on', x === b)); $('hint').textContent = ''; return;
+  }
   if (b.dataset.side) { A.side = b.dataset.side; kaydet(); document.querySelectorAll('[data-side]').forEach(x => x.classList.toggle('on', x === b)); return; }
   if (b.dataset.bilgi !== undefined) {
     const h = $('hint');
     if (A.id.length < 4) { h.textContent = 'Protokol numaranızı yazın.'; $('prot') && $('prot').focus(); return; }
     if (!A.side) { h.textContent = 'Hangi kalçanız olduğunu seçin.'; return; }
-    if (A.fu === 'Pre-op' && A.tel.replace(/\D/g, '').length < 10 && !A.telYok) { h.textContent = 'Telefon numaranızı yazın ya da “vermek istemiyorum” seçin.'; return; }
+    if (T4 && A.telOnay === null) { h.textContent = 'Numaranızın doğru olup olmadığını seçin.'; return; }
+    if (!(T4 && A.telOnay) && A.tel.replace(/\D/g, '').length < 10 && !A.telYok) { h.textContent = 'Telefon numaranızı yazın ya da “vermek istemiyorum” seçin.'; return; }
     return git(1);
   }
   if (b.dataset.kaydir) {
@@ -431,7 +450,7 @@ async function gonder() {
   const payload = Object.assign({
     module: 'hip', timestamp: now.toISOString(), date: now.toLocaleDateString('tr-TR'), time: now.toLocaleTimeString('tr-TR'),
     patientId: A.id, patientName: patientName || 'Hasta',
-    phone: (A.fu === 'Pre-op' && A.tel.trim()) || undefined,
+    phone: A.telOnay === true ? undefined : (A.tel.trim() || undefined),   // onaylanırsa hekimin girdiği kalır
     diagnosis: 'Kalça Artroskopisi', surgeryDate: surgeryDateStr, daysPostOp: daysPostOp !== null ? daysPostOp : '',
     surgeryLeg: A.side, followup: A.fu,
   }, sk);

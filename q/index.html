@@ -69,6 +69,7 @@ function go(d) {
     if (d.module !== 'hip') p.set('procedure', d.procedure || '');
   }
   if (d.lang === 'en') p.set('lang', 'en');
+  if (d.tel4) p.set('t4', d.tel4);   // anket "… ile biten numaranız doğru mu?" diye sorar
   location.replace(page + '?' + p.toString());
 }
 

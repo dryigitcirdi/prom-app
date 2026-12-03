@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="app-surum" content="2026-12-02c">
+<meta name="app-surum" content="2026-12-03a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f3">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -655,9 +655,13 @@ async function load(sessiz) {
 function fuState(p, f) {
   if (p.fu[f.k]) return { s: 'done', note: 'Dolduruldu · ' + fmtD(p.fu[f.k].date) };
   if (!p.surgery) return f.off === 0 ? { s: 'open', note: 'Gönderilebilir' } : { s: 'nodate', note: 'Ameliyat tarihi girilmedi' };
+  // Ameliyat öncesi anket her zaman gönderilebilir: hasta yatarken tarih sonradan
+  // düzeltilmiş olabilir. Tarih geçtiyse yalnız uyarı; 14 günden sonra "alınmadı" sayılır.
   if (f.off === 0) {
     const d = diffDays(p.surgery);
-    return d >= 0 ? { s: 'soon', note: d === 0 ? 'Ameliyat bugün' : `Ameliyata ${d} gün` } : { s: 'missed', note: 'Alınmadı' };
+    if (d >= 0) return { s: 'soon', note: d === 0 ? 'Ameliyat bugün' : `Ameliyata ${d} gün` };
+    if (d >= -14) return { s: 'open', note: `Ameliyat ${-d} gün önceydi · yine de gönderilebilir` };
+    return { s: 'missed', note: `Alınmadı · ameliyat ${-d} gün önceydi` };
   }
   const t = addDays(p.surgery, f.off), d = diffDays(t);
   if (d > 14)  return { s: 'upcoming', note: fmtD(t) };
@@ -720,7 +724,7 @@ function lockOut() {
 }
 
 // ═══ Yönlendirme ════════════════════════════════════════════════════════════
-let VIEW = '', listScroll = 0, DIRTY = false;
+let VIEW = '', listScroll = 0, DIRTY = false, sonHash = null;
 window.addEventListener('hashchange', route);
 window.addEventListener('scroll', () => el('top') && el('top').classList.toggle('line', scrollY > 8), { passive: true });
 function go(h) { location.hash = h; }
@@ -730,7 +734,9 @@ function route() {
   if (VIEW === 'list') listScroll = scrollY;
   const [v, k] = location.hash.replace(/^#\/?/, '').split('/');
   const key = k ? decodeURIComponent(k) : '';
-  closeSheet(true);
+  // Gönderme ekranı yalnız sayfa değişince kapanır (arka plan yenilemesi kapatmasın)
+  if (location.hash !== sonHash) closeSheet(true);
+  sonHash = location.hash;
   if (v === 'yeni') return renderEdit(null);
   if (v === 'duzenle' && find(key)) return renderEdit(find(key));
   if (v === 'vaka' && find(key)) return renderCase(find(key));
@@ -1147,6 +1153,8 @@ async function save() {
     DIRTY = false;
     toast('Kaydedildi');
     go('vaka/' + encodeURIComponent(key));
+    // Yeni vakada ameliyat öncesi anketi hemen gönderilebilsin: QR + WhatsApp ekranı açılır
+    if (isNew) setTimeout(() => { const c = find(key); if (c && !c.fu['Pre-op']) openSheet(encodeURIComponent(key), 'preop'); }, 500);
     setTimeout(() => load(true), 400);
   } catch (e) {
     if (e.message === 'PIN') return lockOut();
@@ -1204,7 +1212,7 @@ function nodeHTML(p, f) {
   const sc = r ? [['VAS', r.vas], ['iHOT', r.ihot], ['mHHS', r.mhhs]].filter(x => x[1] !== null)
     .map(x => `<span class="sc">${x[0]}<b>${x[1]}</b></span>`).join('') : '';
   // Zamanı gelmemiş dönem erken doldurulursa veri bozulur; ameliyattan sonra pre-op da alınmaz
-  const canSend = !r && !['nodate', 'upcoming', 'missed'].includes(st.s);
+  const canSend = !r && !['nodate', 'upcoming'].includes(st.s);   // ameliyat öncesi geç kalsa da gönderilebilir
   const cls = ['soon', 'open'].includes(st.s) ? 'live' : st.s === 'late' ? 'alert' : '';
   return `<div class="node">
     <span class="dot ${st.s}">${st.s === 'done' ? IC.check : ''}</span>
@@ -1258,11 +1266,13 @@ async function openSheet(k, code) {
   el('waTxt').textContent = tel ? 'WhatsApp · ' + p.phone : 'WhatsApp ile gönder';
   el('shNote').textContent = tel ? 'Hasta QR\'ı okutabilir ya da link WhatsApp\'tan gider.' : 'Telefon kayıtlı değil — WhatsApp\'ta kişiyi siz seçeceksiniz.';
   el('sheet').classList.add('show');
+  const t4 = telNormal(p.phone).slice(-4);   // anket "… ile biten numaranız doğru mu?" diye sorar
   const params = { name: p.name, id: p.id, surgery: p.surgery, leg: p.side === 'Sol' ? 'Sol kalça' : 'Sağ kalça', fu: f.code };
+  if (t4) params.t4 = t4;
   let link = BASE + 'form-hip.html?' + new URLSearchParams(params).toString();
   try {
     const j = await api({ action: 'newlink', module: 'hip', name: p.name, pid: p.id, surgery: p.surgery,
-      leg: params.leg, fu: f.code, procedure: 'Kalça Artroskopisi' }, 3);
+      leg: params.leg, fu: f.code, procedure: 'Kalça Artroskopisi', tel4: t4 }, 3);
     if (j && j.status === 'ok' && j.code) link = KISA + '?k=' + j.code;
   } catch (e) { if (e.message === 'PIN') { closeSheet(true); return lockOut(); } }
   if (!SH || SH.p !== p || SH.f !== f) return;

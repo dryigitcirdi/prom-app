@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="app-surum" content="2026-12-02c">
+<meta name="app-surum" content="2026-12-03a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Hekim Girişi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -834,7 +834,8 @@ async function waGonder(btn) {
   try {
     const j = await api({ action: 'newlink', module: brk,
       name: d['Ad Soyad'] || '', pid: d['Hasta ID'] || '', leg: d['Taraf'] || '',
-      fu: qrDonem, procedure: d['Tanı'] || '', lang: qrLang });
+      fu: qrDonem, procedure: d['Tanı'] || '', lang: qrLang,
+      tel4: telNormal(A.phone || d['Telefon'] || '').slice(-4) });
     if (j && j.code) url = KISA + '?k=' + j.code;
   } catch (e) { /* kısaltma olmazsa tam link gider */ }
   btn.textContent = eski; btn.disabled = false;

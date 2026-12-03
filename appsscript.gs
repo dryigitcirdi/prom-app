@@ -871,7 +871,8 @@ function getSheetData() {
 // ═══════════════════════════════════════════════════════════════════════════
 const LINK_SHEET = 'Kisa_Linkler';
 const LINK_HEADERS = ['Kod', 'Modül', 'Ad Soyad', 'Hasta ID', 'Girişim Tarihi',
-                      'Taraf', 'Dönem', 'Tanı', 'Oluşturma', 'İlk Açılma', 'Açılma Sayısı', 'Dil'];
+                      'Taraf', 'Dönem', 'Tanı', 'Oluşturma', 'İlk Açılma', 'Açılma Sayısı', 'Dil',
+                      'Tel Son4'];   // hekimin girdiği numaranın yalnız son 4 hanesi — anket "numaranız bu mu?" diye sorar
 // Karışabilen karakterler (I, O, 0, 1) alfabede yok — telefonda okunaklı olsun
 const LINK_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -885,6 +886,9 @@ function linkSheet_() {
     sh.getRange(1, 1, 1, LINK_HEADERS.length).setBackground('#1e293b').setFontColor('#ffffff');
     sh.setColumnWidth(1, 80);
   }
+  // Yeni sütun eklendiğinde mevcut sayfanın başlık satırını tamamla
+  if (String(sh.getRange(1, LINK_HEADERS.length).getValue()) !== LINK_HEADERS[LINK_HEADERS.length - 1])
+    sh.getRange(1, 1, 1, LINK_HEADERS.length).setValues([LINK_HEADERS]).setFontWeight('bold');
   return sh;
 }
 
@@ -899,7 +903,8 @@ function makeShortLink(p) {
     if (used.indexOf(code) === -1) break;
   }
   sh.appendRow([code, p.module || 'omuz', p.name || '', p.pid || '', p.surgery || '',
-                p.leg || '', p.fu || '', p.procedure || '', new Date(), '', 0, p.lang || '']);
+                p.leg || '', p.fu || '', p.procedure || '', new Date(), '', 0, p.lang || '',
+                String(p.tel4 || '').replace(/\D/g, '').slice(-4)]);
   // Kod ve Hasta ID metin kalsın (Sheets sayıya çevirmesin)
   sh.getRange(sh.getLastRow(), 1).setNumberFormat('@').setValue(code);
   sh.getRange(sh.getLastRow(), 4).setNumberFormat('@').setValue(String(p.pid || ''));
@@ -926,7 +931,8 @@ function resolveShortLink(code) {
       leg: String(d[i][5] || ''),
       fu: String(d[i][6] || ''),
       procedure: String(d[i][7] || ''),
-      lang: String(d[i][11] || '')
+      lang: String(d[i][11] || ''),
+      tel4: String(d[i][12] || '').replace(/\D/g, '').slice(-4)
     };
   }
   return { status: 'error', message: 'bulunamadı' };
