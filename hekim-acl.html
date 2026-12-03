@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="app-surum" content="2026-12-03a">
+<meta name="app-surum" content="2026-12-03b">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Hekim Girişi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -777,6 +777,8 @@ function anketUrl(d) {
     : new URLSearchParams({ id: prot, name: ad, leg: taraf.toLocaleLowerCase('tr'),
                             fu: qrDonem, procedure: d['Tanı'] || '' });
   if (qrLang === 'en') p.set('lang', 'en');
+  const t4 = telNormal(A.phone || d['Telefon'] || '').slice(-4);   // anket "numaranız bu mu?" diye sorar
+  if (t4) p.set('t4', t4);
   return (qrDonem === 'preop' ? B().anket : BASE + 'form.html') + '?' + p.toString();
 }
 function qrSec(k) { qrDonem = k; renderSummary(detay || {}); }

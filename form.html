@@ -672,16 +672,23 @@
       </div>
     </div>
 
-    <!-- Telefon: ameliyat öncesi ilk temasta sorulur. Takip anketleri WhatsApp'tan gider,
-         o yüzden takip dönemlerinde ve omuz ilk değerlendirmesinden gelindiğinde sorulmaz. -->
+    <!-- Telefon: her dönemde sorulur (omuz ilk değerlendirmesinden gelindiğinde orada sorulduğu için sorulmaz).
+         Hekim numarayı girip linki gönderdiyse son 4 hane gösterilir, hasta yalnız onaylar. -->
     <div id="telPicker" style="display:none;">
       <div class="side-alert">
         <div class="side-alert-title">Cep telefonunuz</div>
-        <div class="fu-pick-note" style="margin:0 0 10px">Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Numaranız yalnızca bu amaçla kullanılır.</div>
-        <input type="tel" id="telInput" class="fx-num" style="margin-top:0" inputmode="tel"
-               placeholder="05XX XXX XX XX" autocomplete="tel">
-        <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;color:#6b7280;text-transform:none;letter-spacing:0;font-weight:500">
-          <input type="checkbox" id="telYok" style="width:18px;height:18px;margin:0"> Telefon numarası vermek istemiyorum</label>
+        <div id="telOnayKutu" style="display:none">
+          <div class="fu-pick-note" style="margin:0 0 10px"><span>Kayıtlı numaranız</span> <b id="t4g"></b> <span>ile bitiyor. Bu sizin numaranız mı?</span></div>
+          <div class="side-btns"><button class="side-btn" id="telEvet" onclick="telOnayla(true)">Evet, doğru</button>
+            <button class="side-btn" id="telHayir" onclick="telOnayla(false)">Hayır, farklı</button></div>
+        </div>
+        <div id="telYeniKutu">
+          <div class="fu-pick-note" style="margin:0 0 10px">Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Numaranız yalnızca bu amaçla kullanılır.</div>
+          <input type="tel" id="telInput" class="fx-num" style="margin-top:0" inputmode="tel"
+                 placeholder="05XX XXX XX XX" autocomplete="tel">
+          <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;color:#6b7280;text-transform:none;letter-spacing:0;font-weight:500">
+            <input type="checkbox" id="telYok" style="width:18px;height:18px;margin:0"> Telefon numarası vermek istemiyorum</label>
+        </div>
       </div>
     </div>
 
@@ -1250,6 +1257,10 @@ const EN = {
   'Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Numaranız yalnızca bu amaçla kullanılır.':'So we can send your follow-up questionnaires via WhatsApp. Your number is used only for this.',
   '05XX XXX XX XX':'+44 7700 900000',
   'Telefon numarası vermek istemiyorum':'I would rather not give my number',
+  'Kayıtlı numaranız':'Your registered number ends in',
+  'ile bitiyor. Bu sizin numaranız mı?':'— is this your number?',
+  'Evet, doğru':'Yes, correct',
+  'Hayır, farklı':'No, it is different',
   'Hastane kaydınızdaki protokol / dosya numarası. Önceki değerlendirmenizle eşleşmesi için gerekli.':
     'The hospital record or file number. We need it to match this with your earlier assessment.',
   'Protokol / dosya no':'Hospital / file number',
@@ -1580,11 +1591,27 @@ function selectFUOpt(seg) {
   refreshPatientLabels();
   telGoster();
 }
-// Telefon yalnız ameliyat öncesinde ve ilk değerlendirmeden gelinmediyse sorulur
-const telSor = () => params.get('tel') !== '1' && getFollowup() === 'Pre-op';
+// Telefon her dönemde sorulur; omuz ilk değerlendirmesinden (tel=1) gelindiyse orada soruldu.
+const telSor = () => params.get('tel') !== '1';
+// Hekimin girdiği numaranın son 4 hanesi (kısa linkten) — varsa hasta yalnız onaylar
+const T4 = (params.get('t4') || '').replace(/\D/g, '').slice(-4);
+let telOnay = null;
+function telOnayla(v) {
+  telOnay = v;
+  document.getElementById('telEvet').classList.toggle('on', v === true);
+  document.getElementById('telHayir').classList.toggle('on', v === false);
+  document.getElementById('telYeniKutu').style.display = v ? 'none' : '';
+  if (!v) setTimeout(() => document.getElementById('telInput').focus(), 60);
+}
 function telGoster() {
   const el = document.getElementById('telPicker');
-  if (el) el.style.display = telSor() ? 'block' : 'none';
+  if (!el) return;
+  el.style.display = telSor() ? 'block' : 'none';
+  if (T4) {
+    document.getElementById('t4g').textContent = T4.slice(0, 2) + ' ' + T4.slice(2);
+    document.getElementById('telOnayKutu').style.display = '';
+    document.getElementById('telYeniKutu').style.display = telOnay === false ? '' : 'none';
+  }
 }
 
 // Tanı seçimi — veriler tanıya göre ayrı çizelge sayfasına kaydedilir
@@ -2311,8 +2338,9 @@ function goNext() {
     document.getElementById('demoId').textContent = activeId;
   }
   if (currentSection === 1 && telSor()) {
+    if (T4 && telOnay === null) { sars('telPicker'); return; }
     const rakam = (document.getElementById('telInput').value || '').replace(/\D/g, '').length;
-    if (rakam < 10 && !document.getElementById('telYok').checked) {
+    if (!(T4 && telOnay === true) && rakam < 10 && !document.getElementById('telYok').checked) {
       sars('telPicker'); document.getElementById('telInput').focus(); return;
     }
   }
@@ -2372,7 +2400,7 @@ function submitForm() {
     date:          now.toLocaleDateString('tr-TR'),
     time:          now.toLocaleTimeString('tr-TR'),
     patientId:     activeId,
-    phone:         (telSor() && document.getElementById('telInput').value.trim()) || undefined,
+    phone:         (telSor() && !(T4 && telOnay === true) && document.getElementById('telInput').value.trim()) || undefined,
     patientName,
     diagnosis:     selectedDiag,
     surgeryDate:   surgeryDateStr,
