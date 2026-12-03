@@ -188,6 +188,8 @@ h1{font-size:clamp(25px,6.6vw,32px);font-weight:700;letter-spacing:-.035em;line-
 <script>
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzCfdhoKPMPsHNMX0NQk2hJE6_IZu7Tc42-ft1md5IVw5xLE8yF7_E2CM1DLHT5TNGPkA/exec';
 const qp = new URLSearchParams(location.search);
+// (soru ekranları kurulmadan önce tanımlı olmalı) Hekimin girdiği numaranın son 4 hanesi (kısa linkten). Varsa hasta yalnız onaylar.
+const T4 = (qp.get('t4') || '').replace(/\D/g, '').slice(-4);
 const A = {};
 const PREVIEW = qp.get('preview') === '1';
 /* ═══ KOOS 3.0 — 42 madde, 5 alt ölçek ═══════════════════════════════════
@@ -501,8 +503,6 @@ function paint(){
 }
 
 /* ═══ Doğrulama — her bölüm zorunlu ═════════════════════════════════════ */
-// Hekimin girdiği numaranın son 4 hanesi (kısa linkten). Varsa hasta yalnız onaylar.
-const T4 = (qp.get('t4') || '').replace(/\D/g, '').slice(-4);
 function telOnay(v, b) {
   A.telOnay = v;
   b.parentElement.querySelectorAll('.tel-btn').forEach(x => x.classList.toggle('on', x === b));
