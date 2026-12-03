@@ -63,6 +63,7 @@ button,input{font:inherit;color:inherit}
 .inp:focus{outline:none;border-color:rgba(31,92,255,.5);box-shadow:0 0 0 4px rgba(31,92,255,.12)}
 .check{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15.5px;color:var(--ink2)}
 .check input{width:22px;height:22px;accent-color:var(--ink);flex:none}
+.geri-onay{margin-top:14px;background:none;border:0;color:var(--blue);font-size:15px;font-weight:560;padding:6px 0;cursor:pointer}
 .seg{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px}
 .seg button{height:50px;border-radius:14px;border:1px solid var(--hair);background:#fff;font-weight:560;font-size:15px;cursor:pointer;transition:all .25s var(--ease)}
 .seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -312,7 +313,8 @@ function telBlok() {
   return `<div class="alt" id="telK"><h3>Cep telefonunuz</h3>
     <p>${T4 ? 'Güncel numaranızı yazın.' : 'Kontrol anketlerinizi WhatsApp üzerinden gönderebilmemiz için. Yalnızca bu amaçla kullanılır.'}</p>
     <input class="inp" id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XX XXX XX XX" value="${esc(A.tel)}">
-    <label class="check"><input type="checkbox" id="telYok"${A.telYok ? ' checked' : ''}> Telefon numarası vermek istemiyorum</label></div>`;
+    <label class="check"><input type="checkbox" id="telYok"${A.telYok ? ' checked' : ''}> Telefon numarası vermek istemiyorum</label>
+    ${T4 ? `<button type="button" class="geri-onay" data-telonay="">‹ Kayıtlı numaram (${T4.slice(0, 2)} ${T4.slice(2)}) doğruydu</button>` : ''}</div>`;
 }
 
 // ═══ Çizim ══════════════════════════════════════════════════════════════════
@@ -408,7 +410,8 @@ document.addEventListener('click', e => {
   const s = S[i];
   if (b.dataset.ileri !== undefined) return git(1);
   if (b.dataset.fu) { A.fu = b.dataset.fu; kaydet(); yon = ''; return ciz(); }
-  if (b.dataset.telonay) {
+  if (b.dataset.telonay !== undefined) {
+    if (b.dataset.telonay === '') { A.telOnay = null; A.tel = ''; kaydet(); yon = ''; return ciz(); }   // onay sorusuna dön
     A.telOnay = b.dataset.telonay === '1'; kaydet();
     if (!A.telOnay) { yon = ''; ciz(); setTimeout(() => $('tel') && $('tel').focus(), 50); return; }
     document.querySelectorAll('[data-telonay]').forEach(x => x.classList.toggle('on', x === b)); $('hint').textContent = ''; return;
