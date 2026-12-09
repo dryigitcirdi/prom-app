@@ -161,6 +161,9 @@ h1{font-size:clamp(25px,6.6vw,32px);font-weight:700;letter-spacing:-.035em;line-
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important}
 }
+.tg-uyari{margin-top:14px;padding:14px 16px;border-radius:14px;background:#fff7e6;border:1px solid #f5d48a}
+.tg-uyari p{font-size:14.5px;line-height:1.5;color:#5c4400}
+.tg-uyari .tel-onay{margin:12px 0 0}
 .tel-onay{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 8px}
 .tel-btn{height:56px;border-radius:15px;border:1.5px solid #e5e7eb;background:#fff;font:inherit;font-weight:600;font-size:16px;cursor:pointer}
 .tel-btn.on{background:#111;color:#fff;border-color:#111}
@@ -188,6 +191,8 @@ h1{font-size:clamp(25px,6.6vw,32px);font-weight:700;letter-spacing:-.035em;line-
 <script>
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzCfdhoKPMPsHNMX0NQk2hJE6_IZu7Tc42-ft1md5IVw5xLE8yF7_E2CM1DLHT5TNGPkA/exec';
 const qp = new URLSearchParams(location.search);
+// ?yalniz=tegner → yalnız iki Tegner sorusu (hastaya yeniden sormak için); yalnız o iki hücre güncellenir
+const YALNIZ = qp.get('yalniz') === 'tegner';
 // (soru ekranları kurulmadan önce tanımlı olmalı) Hekimin girdiği numaranın son 4 hanesi (kısa linkten). Varsa hasta yalnız onaylar.
 const T4 = (qp.get('t4') || '').replace(/\D/g, '').slice(-4);
 const A = {};
@@ -266,8 +271,8 @@ const TEGNER = [
   'Orta ağırlıkta iş (şoförlük, ağır ev işleri)',
   'Orta ağırlıkta iş · rekreasyonel bisiklet veya ormanda koşu',
   'Ağır iş (inşaat) · rekreasyonel bisiklet, kayak, haftada 5 km koşu',
-  'Rekreasyonel spor: tenis, badminton, halı saha, atletizm — haftada 5+ kez',
-  'Rekabetçi: tenis, atletizm, motokros · rekreasyonel futbol, basketbol, hentbol',
+  'Rekreasyonel spor: tenis, badminton, hentbol, kayak · haftada en az 5 kez koşu',
+  'Rekabetçi: tenis, koşu, motokros, hentbol · rekreasyonel futbol / halı saha, basketbol, squash, buz hokeyi',
   'Rekabetçi: alt lig futbol, basketbol, hentbol, kayak',
   'Rekabetçi: üst lig futbol (profesyonel olmayan), güreş, jimnastik',
   'Profesyonel futbol — ulusal / uluslararası düzey',
@@ -296,7 +301,7 @@ const DURUM = ['Yön değiştirme / kesme','Sıçrama sonrası iniş','Ani durma
   'Dize doğrudan darbe','Kayak / ekipman kaynaklı','Düşme','Diğer'];
 
 /* ═══ Sorular ═══════════════════════════════════════════════════════════ */
-const QS = [
+const QS_TUM = [
   {k:'protokol',type:'protokol', title:'Protokol numaranız',
    sub:'Hastane kaydınızdaki protokol / dosya numarası. Yanıtlarınızın doğru dosyayla eşleşmesi için gerekli — aynı isimde birden çok hasta olabiliyor.'},
   {k:'ident',   type:'ident', title:'Önce sizi tanıyalım'},
@@ -343,14 +348,15 @@ const QS = [
    when:()=>A.sport !== 'Spor dışı (günlük yaşam, düşme, trafik)'},
 
   {k:'tegPre',  type:'tegner',title:'Sakatlanmadan önceki aktivite düzeyiniz',
-   sub:'Sakatlanmadan önce düzenli olarak yapabildiğiniz en yüksek düzeyi seçin.'},
+   sub:'Sakatlanmadan önce düzenli olarak yapabildiğiniz en yüksek düzeyi seçin. İşinizi değil, spor dahil yaptığınız en yüksek aktiviteyi düşünün.'},
   {k:'tegNow',  type:'tegner',title:'Şu anki aktivite düzeyiniz',
-   sub:'Bugün itibarıyla yapabildiğiniz en yüksek düzeyi seçin.'},
+   sub:'Bugün itibarıyla yapabildiğiniz en yüksek düzeyi seçin. İşinizi değil, spor dahil yapabildiğiniz en yüksek aktiviteyi düşünün.'},
 
   ...KOOS.map(k => ({k:'koos_'+k.key, type:'koos', kk:k, title:'KOOS · '+k.ad, sub:k.giris})),
   {k:'marx',    type:'marx',  title:'Aktivite sıklığı',
    sub:'Son bir yılda en sağlıklı ve en aktif olduğunuz dönemi düşünerek yanıtlayın.'},
 ];
+const QS = YALNIZ ? QS_TUM.filter(q => q.type === 'tegner') : QS_TUM;
 
 /* ═══ Ekranlar ══════════════════════════════════════════════════════════ */
 const stage = document.getElementById('stage');
@@ -430,7 +436,10 @@ function bodyFor(q){
         </div></div>`).join('')}</div>`;
     case 'tegner': return `<div class="body"><div class="tg">${TEGNER.map((t,n)=>
       `<button type="button" class="tg-b" data-v="${n}">
-        <span class="tg-n">${n}</span><span class="tg-t">${t}</span></button>`).join('')}</div></div>`;
+        <span class="tg-n">${n}</span><span class="tg-t">${t}</span></button>`).join('')}</div>
+      ${q.k === 'tegPre' ? `<div class="tg-uyari" hidden><p></p>
+        <div class="tel-onay"><button type="button" class="tel-btn" data-tg="evet">Evet, doğru</button>
+          <button type="button" class="tel-btn" data-tg="duzelt">Düzelteyim</button></div></div>` : ''}</div>`;
     case 'koos': {
       let out = '<div class="body">', start = 0;
       q.kk.blocks.forEach(b => {
@@ -448,13 +457,14 @@ function bodyFor(q){
 
 stage.innerHTML = `
   <section class="screen cover live" data-i="0">
-    <div class="eyebrow">Ameliyat öncesi değerlendirme</div>
-    <h1>Ön çapraz bağ<br>cerrahisi öncesi</h1>
-    <p class="sub">Ameliyattan önceki diz durumunuzu kayıt altına alıyoruz. Bu bilgiler hem sizin
-       iyileşmenizi takip etmemizi hem de sonuçları uluslararası kayıt verileriyle karşılaştırmamızı sağlıyor.</p>
+    <div class="eyebrow">${YALNIZ ? 'Kısa bir ek soru' : 'Ameliyat öncesi değerlendirme'}</div>
+    <h1>${YALNIZ ? 'Aktivite<br>düzeyiniz' : 'Ön çapraz bağ<br>cerrahisi öncesi'}</h1>
+    <p class="sub">${YALNIZ
+      ? 'Daha önce doldurduğunuz ankette aktivite düzeyi sorusunu netleştirmek istiyoruz. Yalnızca 2 soru; diğer yanıtlarınız aynen kalır.'
+      : 'Ameliyattan önceki diz durumunuzu kayıt altına alıyoruz. Bu bilgiler hem sizin iyileşmenizi takip etmemizi hem de sonuçları uluslararası kayıt verileriyle karşılaştırmamızı sağlıyor.'}</p>
     <div class="facts">
       <div><div class="fact-k">Bölüm</div><div class="fact-v">${QS.length}</div></div>
-      <div><div class="fact-k">Süre</div><div class="fact-v">~8 dk</div></div>
+      <div><div class="fact-k">Süre</div><div class="fact-v">${YALNIZ ? '~1 dk' : '~8 dk'}</div></div>
       <div><div class="fact-k">Tarih</div><div class="fact-v" id="today">—</div></div>
     </div>
     <p class="consent"><b>Lütfen sonuna kadar tamamlayın.</b> Yarım bırakılan formlar kaydedilmez.
@@ -466,7 +476,7 @@ stage.innerHTML = `
     <div class="ring"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#fff"
       stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
     <h1>Teşekkür ederiz</h1>
-    <p class="sub">Yanıtlarınız kaydedildi. Doktorunuz ameliyat öncesi değerlendirmenizde bu bilgileri görecek.</p>
+    <p class="sub">${YALNIZ ? 'Yanıtınız kaydedildi. Bu sayfayı kapatabilirsiniz.' : 'Yanıtlarınız kaydedildi. Doktorunuz ameliyat öncesi değerlendirmenizde bu bilgileri görecek.'}</p>
   </section>`;
 
 const screens = [...document.querySelectorAll('.screen')];
@@ -594,12 +604,29 @@ stage.addEventListener('click', e => {
     return;
   }
 
-  // Tegner merdiveni
+  // Tegner: spor yaptığını söyleyip yaralanma öncesi düzeyi sporsuz (< 4) seçene bir kez sorulur.
+  // Hasta seçimini koruyabilir; ölçeğe müdahale edilmez.
+  const tgk = e.target.closest('[data-tg]');
+  if (tgk && s.contains(tgk)){
+    const u = s.querySelector('.tg-uyari');
+    if (tgk.dataset.tg === 'evet') { u.hidden = true; A.tegOnay = true; autoNext(200); }
+    else { u.hidden = true; delete A[q.k]; s.querySelectorAll('.tg-b').forEach(x => x.classList.remove('on'));
+           document.getElementById('cta').disabled = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    return;
+  }
   const tg = e.target.closest('.tg-b');
   if (tg && s.contains(tg)){
     A[q.k] = +tg.dataset.v;
     [...tg.parentElement.children].forEach(x => x.classList.toggle('on', x===tg));
     document.getElementById('cta').disabled = false;
+    const sporcu = A.sport && A.sport !== 'Spor dışı (günlük yaşam, düşme, trafik)';
+    const u = s.querySelector('.tg-uyari');
+    if (u && q.k === 'tegPre' && sporcu && A[q.k] < 4 && !A.tegOnay) {
+      u.querySelector('p').innerHTML = `<b>${A.sport}</b> yaptığınızı belirttiniz. Seçtiğiniz düzey spor içermiyor; ölçekte spor 4. düzeyden başlar. Seçiminiz doğru mu?`;
+      u.hidden = false; u.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (u) u.hidden = true;
     autoNext(300);
     return;
   }
@@ -702,6 +729,11 @@ function submit(){
     marxRaw:(A.marx||[]).join(','),
   };
 
+  if (YALNIZ) {
+    for (const k of Object.keys(payload)) delete payload[k];
+    Object.assign(payload, { module:'acl-tegner', timestamp:new Date().toISOString(),
+      patientId: qp.get('id') || '', side: qp.get('side') || '', tegnerPre: A.tegPre, tegnerNow: A.tegNow });
+  }
   if (PREVIEW){ setTimeout(()=>go(LAST,1),500); return; }
   const f = document.createElement('iframe');
   f.style.display='none';

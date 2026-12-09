@@ -595,6 +595,7 @@ function saveGuarded_(data) {
 function saveToSheet(data) {
   if (data && data.module === 'rc')   { saveRcRow(data);   return; }
   if (data && data.module === 'acl-hekim') { saveAclDoctorRow(data); return; }
+  if (data && data.module === 'acl-tegner') { saveAclTegner_(data); return; }
   if (data && data.module === 'acl')  { saveAclRow(data);  return; }
   if (data && data.module === 'uyku') { saveUykuRow(data); return; }
   if (isTumor(data)) { saveTumorData(data); return; }
@@ -1246,6 +1247,26 @@ function saveAclRow(data) {
   if (data.phone) sheet.getRange(row, ACL_TEL_COL).setNumberFormat('@').setValue(String(data.phone));
   colorGecenGun(sheet, row, 14, data.daysSinceInjury);
   [39, 40, 41, 42, 43].forEach(function (c) { colorKoos(sheet, row, c); });
+}
+
+// Hastaya Tegner yeniden soruldu (form-acl.html?yalniz=tegner): yalnız iki Tegner hücresi
+// güncellenir, diğer yanıtlara dokunulmaz. Eski değerler iz sütunlarına yazılır.
+// Vaka bulunamazsa yeni satır AÇILMAZ (yarım kayıt oluşmasın).
+function saveAclTegner_(d) {
+  const sheet = ensureSheet(ACL_SHEET, ACL_HEADERS, [[4, 150], [5, 150], [16, 150], [17, 180], [45, 240]]);
+  const last = sheet.getLastRow();
+  if (last < 2 || !protKey_(d.patientId)) return;
+  const v = sheet.getRange(2, 1, last - 1, ACL_HEADERS.length).getValues();
+  const i = bulSatir_(v, 2, 14, d.patientId, d.side);
+  if (i < 0) return;
+  const row = i + 2, eskiOn = v[i][36], eskiSimdi = v[i][37];   // 37 = Tegner (öncesi), 38 = Tegner (şimdi)
+  const n = x => (x === '' || x === null || x === undefined) ? '' : Number(x);
+  sheet.getRange(row, 37, 1, 2).setValues([[n(d.tegnerPre), n(d.tegnerNow)]]);
+  const iz = sheet.getRange(row, ACL_AUDIT_COL, 1, 3).getValues()[0];
+  sheet.getRange(row, ACL_AUDIT_COL, 1, 3).setValues([[
+    'hasta', new Date(),
+    ('Tegner hastaya yeniden soruldu (eski: ' + eskiOn + ' / ' + eskiSimdi + ')' + (iz[2] ? ' · ' + iz[2] : '')).slice(0, 2000),
+  ]]);
 }
 
 // ─── Hekim girişi ────────────────────────────────────────────────────────────
