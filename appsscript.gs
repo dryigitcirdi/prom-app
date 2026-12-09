@@ -1250,8 +1250,8 @@ function saveAclRow(data) {
 }
 
 // Hastaya Tegner yeniden soruldu (form-acl.html?yalniz=tegner): yalnız iki Tegner hücresi
-// güncellenir, diğer yanıtlara dokunulmaz. Eski değerler iz sütunlarına yazılır.
-// Vaka bulunamazsa yeni satır AÇILMAZ (yarım kayıt oluşmasın).
+// yeni yanıtla değiştirilir, diğer yanıtlara dokunulmaz. Kullanıcı kararı: eski değer hiçbir
+// yerde tutulmaz (veri karışıklığı olmasın). Vaka bulunamazsa yeni satır AÇILMAZ.
 function saveAclTegner_(d) {
   const sheet = ensureSheet(ACL_SHEET, ACL_HEADERS, [[4, 150], [5, 150], [16, 150], [17, 180], [45, 240]]);
   const last = sheet.getLastRow();
@@ -1259,14 +1259,8 @@ function saveAclTegner_(d) {
   const v = sheet.getRange(2, 1, last - 1, ACL_HEADERS.length).getValues();
   const i = bulSatir_(v, 2, 14, d.patientId, d.side);
   if (i < 0) return;
-  const row = i + 2, eskiOn = v[i][36], eskiSimdi = v[i][37];   // 37 = Tegner (öncesi), 38 = Tegner (şimdi)
   const n = x => (x === '' || x === null || x === undefined) ? '' : Number(x);
-  sheet.getRange(row, 37, 1, 2).setValues([[n(d.tegnerPre), n(d.tegnerNow)]]);
-  const iz = sheet.getRange(row, ACL_AUDIT_COL, 1, 3).getValues()[0];
-  sheet.getRange(row, ACL_AUDIT_COL, 1, 3).setValues([[
-    'hasta', new Date(),
-    ('Tegner hastaya yeniden soruldu (eski: ' + eskiOn + ' / ' + eskiSimdi + ')' + (iz[2] ? ' · ' + iz[2] : '')).slice(0, 2000),
-  ]]);
+  sheet.getRange(i + 2, 37, 1, 2).setValues([[n(d.tegnerPre), n(d.tegnerNow)]]);   // 37 Tegner (öncesi), 38 Tegner (şimdi)
 }
 
 // ─── Hekim girişi ────────────────────────────────────────────────────────────
