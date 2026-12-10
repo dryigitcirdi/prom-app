@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="app-surum" content="2026-12-03a">
+<meta name="app-surum" content="2026-12-10a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f3">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1290,10 +1290,29 @@ function copyLink() {
   if (!SH || !SH.link) return;
   navigator.clipboard.writeText(SH.link).then(() => toast('Link kopyalandı'), () => toast('Kopyalanamadı', true));
 }
+/* Masaüstünde wa.me tarayıcıda WhatsApp Web sayfasını açıyor; bunun yerine
+   whatsapp:// ile masaüstü uygulamasını aç. Uygulama yoksa (sayfa odakta
+   kalırsa) 1,5 sn sonra wa.me'ye düş. Telefonda wa.me zaten uygulamayı açar. */
+function waAc(tel, metin) {
+  const mobil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+                (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  const t = encodeURIComponent(metin);
+  if (mobil) { window.open('https://wa.me/' + (tel || '') + '?text=' + t, '_blank'); return; }
+  let gitti = false;
+  const kac = () => { gitti = true; };
+  window.addEventListener('blur', kac, { once: true });
+  document.addEventListener('visibilitychange', kac, { once: true });
+  location.href = 'whatsapp://send?' + (tel ? 'phone=' + tel + '&' : '') + 'text=' + t;
+  setTimeout(() => {
+    window.removeEventListener('blur', kac);
+    if (!gitti) window.open('https://wa.me/' + (tel || '') + '?text=' + t, '_blank');
+  }, 1500);
+}
+
 function sendWa() {
   if (!SH || !SH.link) { toast('Link hazırlanıyor…'); return; }
   const tel = telNormal(SH.p.phone);
-  window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(msgText()), '_blank');
+  waAc(tel, msgText());
 }
 async function shareLink() {
   if (!SH || !SH.link) return;

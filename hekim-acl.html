@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="app-surum" content="2026-12-03b">
+<meta name="app-surum" content="2026-12-10a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Hekim Girişi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -815,6 +815,25 @@ const DONEM_ADI = { preop:['ameliyat öncesi değerlendirme','pre-operative asse
                     '6w':['6. hafta kontrolü','6-week follow-up'],
                     '6m':['6. ay kontrolü','6-month follow-up'] };
 
+/* Masaüstünde wa.me tarayıcıda WhatsApp Web sayfasını açıyor; bunun yerine
+   whatsapp:// ile masaüstü uygulamasını aç. Uygulama yoksa (sayfa odakta
+   kalırsa) 1,5 sn sonra wa.me'ye düş. Telefonda wa.me zaten uygulamayı açar. */
+function waAc(tel, metin) {
+  const mobil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+                (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  const t = encodeURIComponent(metin);
+  if (mobil) { window.open('https://wa.me/' + (tel || '') + '?text=' + t, '_blank'); return; }
+  let gitti = false;
+  const kac = () => { gitti = true; };
+  window.addEventListener('blur', kac, { once: true });
+  document.addEventListener('visibilitychange', kac, { once: true });
+  location.href = 'whatsapp://send?' + (tel ? 'phone=' + tel + '&' : '') + 'text=' + t;
+  setTimeout(() => {
+    window.removeEventListener('blur', kac);
+    if (!gitti) window.open('https://wa.me/' + (tel || '') + '?text=' + t, '_blank');
+  }, 1500);
+}
+
 /* Türk numaraları 0 ile yazılıyor, wa.me ülke kodu istiyor. Yabancı numara
    + ile girilirse rakamları olduğu gibi kullanılır.                       */
 function telNormal(t) {
@@ -849,7 +868,7 @@ async function waGonder(btn) {
     ? `Hello ${ad},\n\nPlease complete this short questionnaire for your ${donem}. It takes a few minutes and your answers go straight to your doctor.\n\n${url}\n\nThank you.`
     : `Merhaba ${ad},\n\nOmzunuzun ${donem} için lütfen aşağıdaki kısa anketi doldurur musunuz? Birkaç dakika sürüyor, yanıtlarınız doğrudan doktorunuza ulaşıyor.\n\n${url}\n\nTeşekkürler.`;
   const tel = telNormal(d['Telefon']);
-  window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(msg), '_blank');
+  waAc(tel, msg);
 }
 
 /* Hekim hastayı göremeyecekse linki asistana gönderir, hasta ona ulaşır.
@@ -863,7 +882,7 @@ function paylas() {
     navigator.share({ title: 'Hasta anketi', text: metin }).catch(() => {});
     return;
   }
-  window.open('https://wa.me/?text=' + encodeURIComponent(metin), '_blank');
+  waAc('', metin);
 }
 function kopyala() {
   const url = document.getElementById('qrU').textContent;

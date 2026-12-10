@@ -1342,6 +1342,25 @@ tbody tr:hover td{background:#fafaf9}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
 <script>
+/* Masaüstünde wa.me tarayıcıda WhatsApp Web sayfasını açıyor; bunun yerine
+   whatsapp:// ile masaüstü uygulamasını aç. Uygulama yoksa (sayfa odakta
+   kalırsa) 1,5 sn sonra wa.me'ye düş. Telefonda wa.me zaten uygulamayı açar. */
+function waAc(tel, metin) {
+  const mobil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+                (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  const t = encodeURIComponent(metin);
+  if (mobil) { window.open('https://wa.me/' + (tel || '') + '?text=' + t, '_blank'); return; }
+  let gitti = false;
+  const kac = () => { gitti = true; };
+  window.addEventListener('blur', kac, { once: true });
+  document.addEventListener('visibilitychange', kac, { once: true });
+  location.href = 'whatsapp://send?' + (tel ? 'phone=' + tel + '&' : '') + 'text=' + t;
+  setTimeout(() => {
+    window.removeEventListener('blur', kac);
+    if (!gitti) window.open('https://wa.me/' + (tel || '') + '?text=' + t, '_blank');
+  }, 1500);
+}
+
 // ─── Yapılandırma ─────────────────────────────────────────────────────────────
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzCfdhoKPMPsHNMX0NQk2hJE6_IZu7Tc42-ft1md5IVw5xLE8yF7_E2CM1DLHT5TNGPkA/exec';
 // Hasta anketi adresi: bulunduğu klasörden türetilir (dosya adından bağımsız, sorgu dizesi hariç)
@@ -1610,7 +1629,7 @@ function whatsappUyku() {
     `Merhaba${name ? ' ' + name : ''},\n\nOmuz ağrısı ve uyku pozisyonu üzerine yürüttüğümüz ` +
     `bilimsel çalışma için kısa bir anket hazırladık (yaklaşık 3 dakika). ` +
     `Katkınız bizim için çok değerli.\n\n${text}\n\nTeşekkürler.`);
-  window.open('https://wa.me/?text=' + msg, '_blank');
+  waAc('', decodeURIComponent(msg));
 }
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -2221,7 +2240,7 @@ function whatsappShare() {
   const msg  = encodeURIComponent(
     `Merhaba ${name},\n\nOmzunuzun iyileşme sürecini takip edebilmemiz için lütfen aşağıdaki kısa anketi doldurur musunuz? (3-4 dakika)\n\n${text}\n\nTeşekkürler.`
   );
-  window.open('https://wa.me/?text=' + msg, '_blank');
+  waAc('', decodeURIComponent(msg));
 }
 // ═══════════════════════════════════════════════════════════════════════════
 // TÜMÖR MODÜLÜ — vücut haritası + klinik kayıt
@@ -3795,7 +3814,7 @@ function whatsappHipShare() {
   const text = document.getElementById('lhText').textContent;
   const name = document.getElementById('lhName').value.trim();
   const msg = encodeURIComponent(`Merhaba ${name},\n\nKalçanızın iyileşme sürecini takip edebilmemiz için lütfen aşağıdaki kısa anketi doldurur musunuz?\n\n${text}\n\nTeşekkürler.`);
-  window.open('https://wa.me/?text=' + msg, '_blank');
+  waAc('', decodeURIComponent(msg));
 }
 
 // ═══ Kalça artroskopisi — labrum saat kadranı ═══
@@ -4578,7 +4597,7 @@ function whatsappAcl() {
   const name = document.getElementById('laName').value.trim();
   const msg = encodeURIComponent(
     `Merhaba ${name},\n\nAmeliyat öncesi diz değerlendirmeniz için lütfen aşağıdaki anketi doldurur musunuz? Ameliyat sonrası iyileşmenizi bu bilgilerle karşılaştıracağız. (~8 dakika)\n\n${text}\n\nTeşekkürler.`);
-  window.open('https://wa.me/?text=' + msg, '_blank');
+  waAc('', decodeURIComponent(msg));
 }
 
 
