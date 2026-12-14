@@ -1006,13 +1006,31 @@ function kimlik_(e) {
 }
 // Cerrah alanına öneri: sayfadaki bütün araştırmacıların cerrah listeleri
 function cerrahOneri_() {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ARS_SHEET);
-  if (!sh || sh.getLastRow() < 2) return [];
-  const set = {};
-  sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues().forEach(function (r) {
-    String(r[0] || '').split(/[,;]/).forEach(function (x) { x = x.trim(); if (x) set[x] = 1; });
+  // Araştırmacılar sayfasındaki cerrahlar + kayıtlarda daha önce girilmiş tüm cerrahlar.
+  // "Umut Akgün" ile "Dr. Umut Akgün" tek kişi: unvanlı yazım kalır. Sık girilen önce.
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const UNV = /^((prof|doç|doc|op|uzm|dr)\.?\s*)+/i;
+  const say = {}, ad = {};
+  function ekle(x, w) {
+    x = String(x || '').trim().replace(/\s+/g, ' ');
+    if (!x) return;
+    const k = x.replace(UNV, '').trim().toLocaleLowerCase('tr');
+    if (!k) return;
+    say[k] = (say[k] || 0) + w;
+    if (!ad[k] || (!UNV.test(ad[k]) && UNV.test(x))) ad[k] = x;
+  }
+  const ars = ss.getSheetByName(ARS_SHEET);
+  if (ars && ars.getLastRow() > 1) ars.getRange(2, 3, ars.getLastRow() - 1, 1).getValues()
+    .forEach(function (r) { String(r[0] || '').split(/[,;]/).forEach(function (x) { ekle(x, 1); }); });
+  [RC_SHEET, ACL_SHEET, HIP_OP_SHEET].forEach(function (n) {
+    const sh = ss.getSheetByName(n);
+    if (!sh || sh.getLastRow() < 2) return;
+    const col = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].indexOf('Cerrah');
+    if (col < 0) return;
+    sh.getRange(2, col + 1, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { ekle(r[0], 1); });
   });
-  return Object.keys(set).sort();
+  return Object.keys(ad).sort(function (a, b) { return (say[b] - say[a]) || ad[a].localeCompare(ad[b], 'tr'); })
+    .map(function (k) { return ad[k]; });
 }
 
 // E-Tablo menüsü: kodu boş araştırmacılara kod üretir. Kodlar yalnız tabloda durur;

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="app-surum" content="2026-12-10a">
+<meta name="app-surum" content="2026-12-14a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Hekim Girişi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -269,6 +269,57 @@ header{background:rgba(245,245,243,.74);-webkit-backdrop-filter:saturate(180%) b
 .toast.bad{background:var(--bad);color:#fff}
 .err{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+/* — Cerrah seçici (drawer) — */
+.cd-trig{width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;border:1px solid rgba(11,11,12,.1);
+  background:#fff;color:#0b0b0c;font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,box-shadow .25s,transform .15s}
+.cd-trig:active{transform:scale(.985)}
+.cd-trig:focus-visible{outline:none;border-color:var(--accent,#1f5cff);box-shadow:0 0 0 4px rgba(31,92,255,.12)}
+.cd-trig .cd-av{width:34px;height:34px;flex:0 0 34px}
+.cd-trig .cd-tx{flex:1;min-width:0}
+.cd-trig .cd-nm{font-size:15.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd-trig .cd-ph{font-size:15px;color:#9a9aa2}
+.cd-trig .cd-sub{font-size:11.5px;color:#86868f;margin-top:1px}
+.cd-trig svg{flex:0 0 auto;color:#9a9aa2}
+.cd-av{border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:650;letter-spacing:.02em;
+  color:#1f5cff;background:linear-gradient(150deg,#eef3ff,#dfe8ff);box-shadow:inset 0 0 0 1px rgba(31,92,255,.12)}
+.cd-av.e{color:#9a9aa2;background:#f3f3f1;box-shadow:inset 0 0 0 1px rgba(11,11,12,.06)}
+.cd{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.cd-bd{position:absolute;inset:0;background:rgba(11,11,12,.26);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .35s}
+.cd-p{position:relative;width:100%;max-width:520px;max-height:82vh;display:flex;flex-direction:column;background:rgba(255,255,255,.96);
+  -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+  border-radius:28px 28px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));
+  box-shadow:none;transform:translateY(110%);transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
+.cd.on{pointer-events:auto}.cd.on .cd-bd{opacity:1}.cd.on .cd-p{transform:none;box-shadow:0 -20px 60px rgba(11,11,12,.14)}
+.cd-gr{width:38px;height:5px;border-radius:9px;background:rgba(11,11,12,.14);margin:2px auto 12px}
+.cd-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:0 4px 12px}
+.cd-t{font-size:19px;font-weight:650;letter-spacing:-.02em}
+.cd-s{font-size:12.5px;color:#86868f;margin-top:2px}
+.cd-x{width:32px;height:32px;border-radius:50%;border:none;background:rgba(11,11,12,.06);color:#55555c;display:grid;place-items:center;cursor:pointer}
+.cd-q{width:100%;padding:11px 14px 11px 38px;border-radius:13px;border:1px solid rgba(11,11,12,.08);background:#f4f4f2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239a9aa2' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") 13px 50%/15px no-repeat;
+  font:inherit;font-size:15.5px;outline:none;margin-bottom:8px}
+.cd-q:focus{border-color:var(--accent,#1f5cff);background-color:#fff}
+.cd-l{overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
+.cd-r{width:100%;display:flex;align-items:center;gap:12px;padding:10px 10px;border:none;background:none;border-radius:14px;
+  font:inherit;text-align:left;cursor:pointer;color:#0b0b0c;opacity:0;transform:translateY(8px);animation:cdIn .45s cubic-bezier(.2,.8,.2,1) forwards}
+.cd-r:active{background:rgba(11,11,12,.05)}
+.cd-r .cd-av{width:38px;height:38px;flex:0 0 38px;font-size:13px}
+.cd-r .cd-nm{flex:1;font-size:16px;font-weight:550;letter-spacing:-.01em}
+.cd-r .cd-tag{font-size:10.5px;font-family:ui-monospace,'Geist Mono',monospace;letter-spacing:.06em;color:#86868f;text-transform:uppercase}
+.cd-r.sel{background:rgba(31,92,255,.07)}
+.cd-r.sel .cd-nm{color:#1f5cff;font-weight:650}
+.cd-ok{width:22px;height:22px;border-radius:50%;background:#1f5cff;color:#fff;display:grid;place-items:center;transform:scale(0);transition:transform .35s cubic-bezier(.34,1.45,.64,1)}
+.cd-r.sel .cd-ok{transform:scale(1)}
+.cd-sep{height:1px;background:rgba(11,11,12,.07);margin:6px 10px}
+.cd-add .cd-av{background:none;box-shadow:inset 0 0 0 1.5px rgba(31,92,255,.35);color:#1f5cff;font-size:20px;font-weight:400}
+.cd-add .cd-nm{color:#1f5cff}
+.cd-new{display:flex;gap:8px;padding:6px 4px 4px}
+.cd-new input{flex:1;min-width:0;padding:12px 14px;border-radius:13px;border:1px solid var(--accent,#1f5cff);font:inherit;font-size:16px;outline:none;box-shadow:0 0 0 4px rgba(31,92,255,.1)}
+.cd-new button{padding:0 18px;border-radius:13px;border:none;background:#1f5cff;color:#fff;font:inherit;font-weight:650;cursor:pointer}
+.cd-new button:disabled{opacity:.4}
+.cd-none{padding:14px 10px;font-size:14px;color:#86868f}
+.cd-clr{display:block;margin:10px auto 0;border:none;background:none;color:#c80f3c;font:inherit;font-size:14px;cursor:pointer;padding:8px}
+@keyframes cdIn{to{opacity:1;transform:none}}
+@media (min-width:700px){.cd{align-items:center}.cd-p{border-radius:28px;transform:translateY(30px) scale(.96);opacity:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s}.cd.on .cd-p{opacity:1}}
 </style>
 </head>
 <body>
@@ -347,6 +398,110 @@ header{background:rgba(245,245,243,.74);-webkit-backdrop-filter:saturate(180%) b
 
 <div class="toast" id="toast"></div>
 
+<script>
+/* — Cerrah seçici: alan dokununca alttan çekmece açılır. Listede: araştırmacının
+   kendi cerrahları + daha önce girilmiş tüm cerrahlar. Yoksa "yeni cerrah ekle".
+   "Umut Akgün" ile "Dr. Umut Akgün" aynı kişi sayılır (unvanlı yazım tercih edilir). */
+const CD = (() => {
+  const UNV = /^((prof|doç|doc|op|uzm|dr)\.?\s*)+/i;
+  const anahtar = s => String(s || '').replace(UNV, '').trim().toLocaleLowerCase('tr').replace(/\s+/g, ' ');
+  const harf = s => { const w = String(s || '').replace(UNV, '').trim().split(/\s+/).filter(Boolean);
+    return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toLocaleUpperCase('tr'); };
+  const duzelt = s => {
+    s = String(s || '').trim().replace(/\s+/g, ' ');
+    if (!s) return '';
+    const govde = s.replace(UNV, '').split(' ').map(w => w ? w[0].toLocaleUpperCase('tr') + w.slice(1) : w).join(' ');
+    const unvan = (s.match(UNV) || [''])[0].trim();
+    return (unvan ? unvan.replace(/\s*$/, ' ') : 'Dr. ') + govde;
+  };
+  const tekil = L => {
+    const m = new Map();
+    L.forEach(x => { x = String(x || '').trim(); if (!x) return; const k = anahtar(x);
+      if (!m.has(k) || (!UNV.test(m.get(k)) && UNV.test(x))) m.set(k, x); });
+    return [...m.values()];
+  };
+  const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ok = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.6l4.5-5"/></svg>';
+  const chev = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>';
+  let dom, st = null;
+
+  function kur() {
+    if (dom) return;
+    dom = document.createElement('div');
+    dom.className = 'cd';
+    dom.innerHTML = `<div class="cd-bd"></div><div class="cd-p" role="dialog" aria-modal="true" aria-label="Ameliyatı yapan cerrah">
+      <div class="cd-gr"></div>
+      <div class="cd-h"><div><div class="cd-t">Ameliyatı yapan cerrah</div><div class="cd-s">Listeden seçin ya da yeni ekleyin</div></div>
+        <button type="button" class="cd-x" aria-label="Kapat"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>
+      <input class="cd-q" type="search" placeholder="Cerrah ara" autocomplete="off">
+      <div class="cd-l"></div></div>`;
+    document.body.appendChild(dom);
+    dom.querySelector('.cd-bd').onclick = kapat;
+    dom.querySelector('.cd-x').onclick = kapat;
+    dom.querySelector('.cd-q').oninput = () => liste(false);
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && dom.classList.contains('on')) kapat(); });
+    // aşağı kaydırarak kapatma
+    const p = dom.querySelector('.cd-p'); let y0 = null, dy = 0;
+    p.addEventListener('touchstart', ev => { if (dom.querySelector('.cd-l').scrollTop > 0 || ev.target.closest('input')) return; y0 = ev.touches[0].clientY; dy = 0; p.style.transition = 'none'; }, { passive: true });
+    p.addEventListener('touchmove', ev => { if (y0 == null) return; dy = Math.max(0, ev.touches[0].clientY - y0); p.style.transform = `translateY(${dy}px)`; }, { passive: true });
+    p.addEventListener('touchend', () => { if (y0 == null) return; p.style.transition = ''; p.style.transform = ''; if (dy > 90) kapat(); y0 = null; });
+  }
+
+  function liste(anim) {
+    const q = anahtar(dom.querySelector('.cd-q').value);
+    const L = st.list.filter(c => !q || anahtar(c).includes(q));
+    const kim = new Set((st.kendi || []).map(anahtar));
+    let i = 0;
+    const d = () => anim ? `style="animation-delay:${Math.min(i++, 10) * 35}ms"` : 'style="animation:none;opacity:1;transform:none"';
+    let h = L.map(c => `<button type="button" class="cd-r${anahtar(c) === anahtar(st.value) ? ' sel' : ''}" data-c="${e(c)}" ${d()}>
+        <span class="cd-av">${e(harf(c))}</span><span class="cd-nm">${e(c)}</span>
+        ${kim.has(anahtar(c)) ? '<span class="cd-tag">Ekibiniz</span>' : ''}<span class="cd-ok">${ok}</span></button>`).join('');
+    if (!L.length) h = `<div class="cd-none">“${e(dom.querySelector('.cd-q').value)}” listede yok.</div>`;
+    h += `<div class="cd-sep"></div>`;
+    h += st.yeni
+      ? `<div class="cd-new"><input id="cdYeni" placeholder="Örn. Dr. Ad Soyad" autocomplete="off" value="${e(st.yeniTx || dom.querySelector('.cd-q').value)}"><button type="button" id="cdEkle">Ekle</button></div>`
+      : `<button type="button" class="cd-r cd-add" data-c="__yeni" ${d()}><span class="cd-av">+</span><span class="cd-nm">Listede yok — yeni cerrah ekle</span></button>`;
+    if (st.value) h += `<button type="button" class="cd-clr" data-c="__sil">Seçimi kaldır</button>`;
+    const l = dom.querySelector('.cd-l'); l.innerHTML = h;
+    l.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+      const v = b.dataset.c;
+      if (v === '__yeni') { st.yeni = true; liste(false); const y = document.getElementById('cdYeni'); y.focus(); return; }
+      if (v === '__sil') return sec('');
+      sec(v);
+    });
+    const y = document.getElementById('cdYeni');
+    if (y) {
+      const b = document.getElementById('cdEkle');
+      const t = () => { st.yeniTx = y.value; b.disabled = y.value.replace(UNV, '').trim().length < 3; };
+      y.oninput = t; t();
+      y.onkeydown = ev => { if (ev.key === 'Enter' && !b.disabled) b.click(); };
+      b.onclick = () => sec(duzelt(y.value));
+    }
+  }
+
+  function sec(v) { const cb = st.onChange; kapat(); cb(v); }
+  function kapat() { if (!dom) return; dom.classList.remove('on'); document.documentElement.style.overflow = ''; }
+
+  function ac(o) {
+    kur();
+    st = { list: tekil([...(o.kendi || []), ...(o.list || []), o.value]), kendi: o.kendi, value: o.value || '', onChange: o.onChange, yeni: false, yeniTx: '' };
+    const q = dom.querySelector('.cd-q'); q.value = ''; q.style.display = st.list.length > 5 ? '' : 'none';
+    liste(true);
+    document.documentElement.style.overflow = 'hidden';
+    requestAnimationFrame(() => dom.classList.add('on'));
+  }
+
+  // Formdaki alan: seçili cerrahı gösteren, dokununca çekmeceyi açan düğme
+  function alan(box, o) {
+    const v = o.value || '';
+    box.innerHTML = `<button type="button" class="cd-trig">
+      <span class="cd-av${v ? '' : ' e'}">${v ? e(harf(v)) : '?'}</span>
+      <span class="cd-tx">${v ? `<div class="cd-nm">${e(v)}</div><div class="cd-sub">Değiştirmek için dokunun</div>` : '<div class="cd-ph">Cerrah seçin</div>'}</span>${chev}</button>`;
+    box.firstElementChild.onclick = () => ac(Object.assign({}, o, { onChange: x => { o.onChange(x); } }));
+  }
+  return { alan, ac, tekil, anahtar };
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbzCfdhoKPMPsHNMX0NQk2hJE6_IZu7Tc42-ft1md5IVw5xLE8yF7_E2CM1DLHT5TNGPkA/exec';
@@ -1039,11 +1194,7 @@ function renderFields() {
       <input class="inp" id="f_doctor" placeholder="Adınız" value="${esc(A.doctor || '')}"
              oninput="A.doctor=this.value;localStorage.setItem(DOC_KEY,this.value)"></div>
     <div class="f"><div class="f-t">Ameliyatı yapan cerrah</div>
-      <div class="chips">${cerrahL().map(c => `<button class="chip${A.surgeon === c && !cDiger ? ' on' : ''}" data-c="${esc(c)}"
-        onclick="cerrahSec(this.dataset.c)">${esc(c)}</button>`).join('')}
-        <button class="chip${cDiger ? ' on' : ''}" onclick="cerrahSec('__diger')">Başka cerrah</button></div>
-      ${cDiger ? `<input class="inp" style="margin-top:9px" placeholder="Cerrahın adı" autocomplete="off"
-        value="${esc(cerrahL().indexOf(A.surgeon) > -1 ? '' : (A.surgeon || ''))}" oninput="A.surgeon=this.value.trim()">` : ''}</div>
+      <div id="cerrahBox"></div></div>
     <div class="f"><div class="f-t">Hasta telefonu</div>
       <input class="inp" id="f_phone" type="tel" inputmode="tel" placeholder="05XX XXX XX XX"
              value="${esc(A.phone || '')}" oninput="A.phone=this.value"></div>
@@ -1053,20 +1204,10 @@ function renderFields() {
     `<div class="sec"><div class="sec-h">${s.sec}</div>` +
     s.f.filter(f => !f.when || f.when(A)).map(f => fldHtml(f, A, 'setV', 'pick')).join('') +
     `</div>`).join('');
+  CD.alan(el('cerrahBox'), { kendi: (KIM && KIM.cerrahlar) || [], list: (KIM && KIM.cerrahOneri) || [],
+    value: A.surgeon || '', onChange: v => { A.surgeon = v; renderFields(); } });
 }
 
-// Cerrah: bilinen cerrahlar dokunarak seçilir; listede yoksa "Başka cerrah" ile yazılır
-let cDiger = false;
-function cerrahL() {
-  const L = [...new Set([...((KIM && KIM.cerrahlar) || []), ...((KIM && KIM.cerrahOneri) || [])])];
-  if (A.surgeon && L.indexOf(A.surgeon) < 0 && !cDiger) L.push(A.surgeon);
-  return L;
-}
-function cerrahSec(v) {
-  if (v === '__diger') { cDiger = !cDiger; if (cDiger) A.surgeon = ''; }
-  else { cDiger = false; A.surgeon = A.surgeon === v ? '' : v; }
-  renderFields();
-}
 function setV(k, v) { setIn(A, k, v); }
 function pick(k, o, multi) {
   pickIn(A, k, o, multi);
