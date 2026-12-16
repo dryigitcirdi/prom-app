@@ -653,7 +653,6 @@
       <div class="fu-pick-title">Hangi dönemin değerlendirmesini dolduruyorsunuz?</div>
       <div class="side-btns">
         <button class="side-btn" id="fuBtn0" onclick="selectFUOpt('Pre-op')">Girişim Öncesi</button>
-        <button class="side-btn" id="fuBtn1" onclick="selectFUOpt('2. Hafta')" style="display:none">2. Hafta</button>
         <button class="side-btn" id="fuBtn2" onclick="selectFUOpt('6. Hafta')">6. Hafta</button>
         <button class="side-btn" id="fuBtn3" onclick="selectFUOpt('6. Ay')">6. Ay</button>
       </div>
@@ -1478,14 +1477,12 @@ function trPass(root) {
   });
 }
 
-// Takip dönemi: linkteki fu parametresi (preop | 2w | 6w | 6m), yoksa post-op günden türetilir
-// 2. Hafta yalnızca Kalsifik Tendinit takip planında vardır.
-const FU_MAP = { preop: 'Pre-op', '2w': '2. Hafta', '6w': '6. Hafta', '6m': '6. Ay' };
-const FU_BTNS = ['Pre-op', '2. Hafta', '6. Hafta', '6. Ay']; // fuBtn0..3 sırası
+// Takip dönemi: linkteki fu parametresi (preop | 6w | 6m), yoksa post-op günden türetilir.
+// 2. hafta 16.12.2026'da kaldırıldı; eski fu=2w linkleri post-op günden türetilir.
+const FU_MAP = { preop: 'Pre-op', '6w': '6. Hafta', '6m': '6. Ay' };
+const FU_BTNS = [['fuBtn0', 'Pre-op'], ['fuBtn2', '6. Hafta'], ['fuBtn3', '6. Ay']];
 const fuParam = params.get('fu') || '';
-const followupLabel = FU_MAP[fuParam] || fuParam || '';
-
-function has2W(diag) { return diag === 'Kalsifik Tendinit'; }
+const followupLabel = FU_MAP[fuParam] || (fuParam === '2w' ? '' : fuParam) || '';
 
 // Kalsifik tendinitte ilk girişim omuz içi iğne (barbotaj/enjeksiyon), ameliyat değil
 function isInjectionFirst(diag) { return diag === 'Kalsifik Tendinit'; }
@@ -1519,7 +1516,6 @@ function refreshPatientLabels() {
 
 function deriveFU(diag, d) {
   if (d === null || d <= 0) return 'Pre-op';
-  if (has2W(diag) && d <= 28) return '2. Hafta';
   if (d <= 100) return '6. Hafta';
   return '6. Ay';
 }
@@ -1578,7 +1574,7 @@ function syncFxBlock() {
 
 function getFollowup() {
   if (selectedFU) return selectedFU;
-  if (followupLabel && (followupLabel !== '2. Hafta' || has2W(selectedDiag))) return followupLabel;
+  if (followupLabel && followupLabel !== '2. Hafta') return followupLabel;
   return deriveFU(selectedDiag, daysPostOp);
 }
 
@@ -1586,8 +1582,8 @@ function getFollowup() {
 let selectedFU = '';
 function selectFUOpt(seg) {
   selectedFU = seg;
-  FU_BTNS.forEach((s, i) =>
-    document.getElementById('fuBtn' + i).classList.toggle('on', s === seg));
+  FU_BTNS.forEach(([id, s]) =>
+    document.getElementById(id).classList.toggle('on', s === seg));
   refreshPatientLabels();
   telGoster();
 }
@@ -1623,11 +1619,6 @@ function selectDiagOpt(diag) {
     document.getElementById('diagBtn' + i).classList.toggle('on', d === diag));
   const el = document.getElementById('demoProcedure');
   if (el) el.textContent = 'Omuz değerlendirmesi';
-  // 2. Hafta butonu yalnızca Kalsifik Tendinit'te görünür
-  document.getElementById('fuBtn1').style.display = has2W(diag) ? '' : 'none';
-  if (!has2W(diag) && selectedFU === '2. Hafta') {
-    selectFUOpt(deriveFU(diag, daysPostOp));
-  }
   refreshPatientLabels();
 }
 

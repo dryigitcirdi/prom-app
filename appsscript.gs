@@ -341,9 +341,9 @@ function sheetNameFor(diag) {
 }
 
 // Takip dönemi sırası — aynı hastanın satırları tabloda bu sıraya göre alt alta dizilir
-// Yaklaşık gün değeriyle sıralanır — omuz (2./6. hafta) ve kalça (1./3./12. ay) birlikte çalışır
+// Yaklaşık gün değeriyle sıralanır — omuz (6. hafta, 6. ay) ve kalça (1./3./12. ay) birlikte çalışır
 const FU_ORDER = {
-  'Pre-op': 0, '2. Hafta': 14, '1. Ay': 30, '6. Hafta': 42,
+  'Pre-op': 0, '1. Ay': 30, '6. Hafta': 42,
   '3. Ay': 90, '6. Ay': 180, '12. Ay': 365,
 };
 function fuRank(label) {

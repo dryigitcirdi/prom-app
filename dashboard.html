@@ -186,7 +186,6 @@
     /* Takip dönemi rozetleri */
     .fu-badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap; }
     .fu-preop { background: #e8f0fe; color: #1e6fff; }
-    .fu-2wk   { background: #fef3c7; color: #b45309; }
     .fu-6w    { background: #f3e8ff; color: #7c3aed; }
     .fu-6m    { background: #ccfbf1; color: #0d9488; }
     .fu-12m   { background: #dcfce7; color: #15803d; }
@@ -726,7 +725,6 @@ tbody tr:hover td{background:#fafaf9}
           <th>Hasta</th>
           <th>Taraf</th>
           <th><span class="fu-badge fu-preop">Pre-op</span></th>
-          <th id="th2w"><span class="fu-badge fu-2wk">2. Hafta</span></th>
           <th><span class="fu-badge fu-6w">6. Hafta</span></th>
           <th><span class="fu-badge fu-6m">6. Ay</span></th>
           <th>Seyir</th>
@@ -764,7 +762,7 @@ tbody tr:hover td{background:#fafaf9}
       </div>
       <div class="form-group">
         <label>Tanı</label>
-        <select id="pDiag" onchange="syncFUOptions()">
+        <select id="pDiag">
           <option value="Kalsifik Tendinit">Kalsifik Tendinit</option>
           <option value="Rotator Manşet">Rotator Manşet</option>
           <option value="Bankart Lezyonu">Bankart Lezyonu</option>
@@ -774,7 +772,6 @@ tbody tr:hover td{background:#fafaf9}
         <label>Takip Dönemi</label>
         <select id="pFU">
           <option value="preop">Pre-op</option>
-          <option value="2w" id="fuOpt2w">2. Hafta</option>
           <option value="6w">6. Hafta</option>
           <option value="6m">6. Ay</option>
         </select>
@@ -799,7 +796,6 @@ tbody tr:hover td{background:#fafaf9}
     <div class="fu-chips">
       <button class="fu-chip active" onclick="setFU('Tümü', this)">Tümü</button>
       <button class="fu-chip" onclick="setFU('Pre-op', this)">Pre-op</button>
-      <button class="fu-chip" onclick="setFU('2. Hafta', this)">2. Hafta</button>
       <button class="fu-chip" onclick="setFU('6. Hafta', this)">6. Hafta</button>
       <button class="fu-chip" onclick="setFU('6. Ay', this)">6. Ay</button>
     </div>
@@ -1782,22 +1778,20 @@ function loadData(attempt) {
 }
 
 // ─── Takip dönemi yardımcıları ────────────────────────────────────────────────
-const FU_SEGMENTS = ['Pre-op', '2. Hafta', '6. Hafta', '6. Ay'];
-// 2. Hafta yalnızca Kalsifik Tendinit takip planında vardır
-function has2W(diag) { return diag === 'Kalsifik Tendinit'; }
+// Omuz takip planı tüm tanılarda aynı: Pre-op, 6. Hafta, 6. Ay (2. hafta 16.12.2026'da kaldırıldı)
+const FU_SEGMENTS = ['Pre-op', '6. Hafta', '6. Ay'];
 
 // Kayıttaki açık etiket; yoksa post-op günden ve tanıdan türet (eski kayıtlar için)
 function fuOf(r) {
   if (r.followup && FU_SEGMENTS.includes(r.followup)) return r.followup;
   const d = r.daysPostOp;
   if (d === null || d <= 0) return 'Pre-op';
-  if (has2W(r.diagnosis) && d <= 28) return '2. Hafta';
   if (d <= 100) return '6. Hafta';
   return '6. Ay';
 }
 
 function fuBadge(seg) {
-  const cls = seg === 'Pre-op' ? 'fu-preop' : seg === '2. Hafta' ? 'fu-2wk' : seg === '6. Hafta' ? 'fu-6w' : seg === '6. Ay' ? 'fu-6m' : 'fu-none';
+  const cls = seg === 'Pre-op' ? 'fu-preop' : seg === '6. Hafta' ? 'fu-6w' : seg === '6. Ay' ? 'fu-6m' : 'fu-none';
   return `<span class="fu-badge ${cls}">${seg}</span>`;
 }
 
@@ -2049,9 +2043,7 @@ function parseD(v) {
 function nextFUBadge(p) {
   const surgery = parseD(p.surgery);
   if (!surgery) return '<span class="m-muted">—</span>';
-  const plan = has2W(p.diag)
-    ? [['Pre-op', 0], ['2. Hafta', 14], ['6. Hafta', 42], ['6. Ay', 180]]
-    : [['Pre-op', 0], ['6. Hafta', 42], ['6. Ay', 180]];
+  const plan = [['Pre-op', 0], ['6. Hafta', 42], ['6. Ay', 180]];
   const today = new Date(); today.setHours(0, 0, 0, 0);
 
   for (const [seg, offset] of plan) {
@@ -2070,9 +2062,7 @@ function nextFUBadge(p) {
 
 // Mini seyir grafiği: 3 dönem noktası, 3 skor çizgisi (0-100 ölçeği, VAS ×10)
 function sparkSVG(p) {
-  const SEGS = has2W(p.diag)
-    ? ['Pre-op', '2. Hafta', '6. Hafta', '6. Ay']
-    : ['Pre-op', '6. Hafta', '6. Ay'];
+  const SEGS = ['Pre-op', '6. Hafta', '6. Ay'];
   const SERIES = [
     { key: 'constant', mul: 1,  color: '#16a34a', label: 'Constant' },
     { key: 'dash',     mul: 1,  color: '#dc2626', label: 'DASH' },
@@ -2128,11 +2118,6 @@ function renderMatrix(rows) {
     return;
   }
 
-  // 2. Hafta kolonu yalnızca Tümü veya Kalsifik Tendinit görünümünde
-  const show2w = document.getElementById('diagFilter').value !== 'Rotator Manşet'
-              && document.getElementById('diagFilter').value !== 'Bankart Lezyonu';
-  document.getElementById('th2w').style.display = show2w ? '' : 'none';
-
   // Aynı dönemde birden çok gönderim varsa sonuncusu gösterilir (×n işaretiyle)
   const cell = list => {
     if (!list || !list.length) return '<span class="m-muted">—</span>';
@@ -2151,7 +2136,6 @@ function renderMatrix(rows) {
         <td><strong>${p.name}</strong><div style="font-size:11px;color:var(--muted)">${p.diag || ''}</div></td>
         <td>${p.leg || '—'}</td>
         <td>${cell(p.segs['Pre-op'])}</td>
-        ${show2w ? `<td>${has2W(p.diag) ? cell(p.segs['2. Hafta']) : '<span class="m-muted">–</span>'}</td>` : ''}
         <td>${cell(p.segs['6. Hafta'])}</td>
         <td>${cell(p.segs['6. Ay'])}</td>
         <td>${sparkSVG(p)}</td>
@@ -2179,14 +2163,6 @@ function updateStats(rows) {
 }
 
 // ─── Link üretici ─────────────────────────────────────────────────────────────
-// Link üreticide 2. Hafta seçeneği yalnızca Kalsifik Tendinit'te görünür
-function syncFUOptions() {
-  const diag = document.getElementById('pDiag').value;
-  const opt = document.getElementById('fuOpt2w');
-  opt.hidden = !has2W(diag);
-  const sel = document.getElementById('pFU');
-  if (opt.hidden && sel.value === '2w') sel.value = 'preop';
-}
 
 const SHORT_BASE_URL = window.location.href.split(/[?#]/)[0].replace(/[^\/]*$/, '') + 'q/';
 
@@ -2208,7 +2184,7 @@ async function generateLink() {
   document.getElementById('linkResult').style.display = 'block';
   box.textContent = 'Kısa link oluşturuluyor…';
 
-  const FU_LABELS = { preop: 'Pre-op', '2w': '2. Hafta', '6w': '6. Hafta', '6m': '6. Ay' };
+  const FU_LABELS = { preop: 'Pre-op', '6w': '6. Hafta', '6m': '6. Ay' };
   const d    = new Date(surgery);
   const days = Math.floor((new Date() - d) / 86400000);
   const meta = `${name} · ${procedure} · ${FU_LABELS[fu] || fu} değerlendirmesi · ` +
