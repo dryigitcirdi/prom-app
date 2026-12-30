@@ -594,6 +594,11 @@ tbody tr:hover td{background:#fafaf9}
 .tk-sor{font-weight:650}
 .tk-sor.yok{color:var(--muted);font-weight:500;font-style:italic}
 .tk-alt{font-size:11.5px;color:var(--muted);margin-top:2px}
+.tk-wa{border:0;border-radius:99px;background:#25d366;color:#fff;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;
+  transition:transform .15s var(--ds-ease),filter .2s}
+.tk-wa:hover{filter:brightness(.95)}.tk-wa:active{transform:scale(.96)}
+.tk-wa.en{background:#fff;color:#128c4b;border:1px solid #bfe9cf;margin-left:5px;padding:5px 9px}
+.tk-wa:disabled{opacity:.6}
 .tk-not{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
 @media (max-width:760px){.tk-stats{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -1967,7 +1972,7 @@ function hydrateHip(opRows, promRows) {
       traction: num(r[12]), clbIntra: txt(r[13]),
       a: a, b: bEnd === null ? null : (bEnd - 1 + 24) % 24,
       anchors: anchors, proc: txt(r[22]), notes: txt(r[23]),
-      tel: txt(r[24]), cerrah: txt(r[25]),
+      tel: txt(r[24]), cerrah: txt(r[25]), kaydeden: txt(r[26]),
       fu: {},
     });
   });
@@ -4358,7 +4363,7 @@ function hydrateAcl(rows) {
     tegnerOnce: num(r[36]), tegnerSimdi: num(r[37]),
     koosS: num(r[38]), koosP: num(r[39]), koosA: num(r[40]), koosSP: num(r[41]), koosQ: num(r[42]),
     marx: num(r[43]),
-    amelTarih: isoDay(r[70]), hekim: txt(r[47]), tel: txt(r[84]), cerrah: txt(r[85]),
+    amelTarih: isoDay(r[70]), hekim: txt(r[47]), tel: txt(r[84]), cerrah: txt(r[85]), kaydeden: txt(r[86]),
     tip: txt(r[87]), revN: txt(r[88]), revYil: num(r[89]), revYilSon: num(r[90]), revYer: txt(r[91]),
     revOlay: txt(r[92]), revSpor: txt(r[93]),
     revSira: txt(r[94]), oncGreft: txt(r[95]), oncFiks: txt(r[96]), oncLat: txt(r[97]),
@@ -4688,7 +4693,7 @@ function hydrateRc(rows) {
     mekanizma: txt(r[96]),
     cikikHekim: num(r[97]), yon: txt(r[98]), appreh: txt(r[99]), beighton: num(r[100]),
     labrumL: txt(r[101]), glenKayip: num(r[102]), hillSachs: txt(r[103]), track: txt(r[104]),
-    tel: txt(r[87]), cerrah: txt(r[88]),
+    tel: txt(r[87]), cerrah: txt(r[88]), kaydeden: txt(r[89]),
   }));
 }
 
@@ -4859,11 +4864,22 @@ let SORUMLULAR = [];
 let takipPencere = 14, takipKisi = 'Tümü';
 const TK_UNV = /^((prof|doç|doc|op|uzm|dr)\.?\s*)+/i;
 const kisiKey = v => txt(v).replace(/\s+/g, ' ').replace(TK_UNV, '').trim().toLocaleLowerCase('tr');
-function sorumluOf(cerrah) {
+// Önce cerraha göre; cerrah girilmemişse vakayı kaydeden koda ("Ana araştırmacı" = ilk
+// sıradaki ana sorumlu) ya da dolduran hekimin adına (ör. "Yiğit" → Dr. Yiğit Cırdı) bakılır.
+function sorumluOf(cerrah, kaydeden, hekim) {
   const k = kisiKey(cerrah);
-  if (!k) return '';
-  const s = SORUMLULAR.find(x => (x.cerrahlar || []).some(c => kisiKey(c) === k));
-  return s ? s.ad : '';
+  if (k) {
+    const s = SORUMLULAR.find(x => (x.cerrahlar || []).some(c => kisiKey(c) === k));
+    if (s) return s.ad;
+  }
+  if (txt(kaydeden) === 'Ana araştırmacı' && SORUMLULAR[0]) return SORUMLULAR[0].ad;
+  for (const kim of [kaydeden, hekim]) {
+    const h = kisiKey(kim);
+    if (h.length < 3) continue;
+    const s = SORUMLULAR.find(x => { const a = kisiKey(x.ad); return a === h || a.startsWith(h + ' '); });
+    if (s) return s.ad;
+  }
+  return '';
 }
 const tkProt = v => txt(v).toUpperCase().replace(/\s+/g, '');
 // Ameliyat gününe göre gün cinsinden takip noktaları
@@ -4888,7 +4904,7 @@ function takipHastalari() {
   const omKey = (id, ad) => tkProt(id) || ('ad:' + txt(ad).toLocaleLowerCase('tr'));
   rcRows.forEach(r => {
     om.set(omKey(r.id, r.ad), { modul: 'omuz', ad: r.ad, id: r.id, taraf: r.taraf, tani: r.tani,
-      amel: r.amelTarih, cerrah: r.cerrah, tel: r.tel, done: new Set() });
+      amel: r.amelTarih, cerrah: r.cerrah, kaydeden: r.kaydeden, hekim: r.hekim, tel: r.tel, done: new Set() });
   });
   allRows.forEach(r => {
     const k = omKey(r.pid, r.name);
@@ -4902,12 +4918,12 @@ function takipHastalari() {
   // ACL — takip anketi henüz yok: dönemler yalnız zaman olarak görünür
   aclRows.forEach(r => L.push({ modul: 'acl', ad: r.ad, id: r.id, taraf: r.taraf,
     tani: r.tip === 'Revizyon' ? 'ACL revizyonu' : 'ACL rekonstrüksiyonu',
-    amel: r.amelTarih, cerrah: r.cerrah, tel: r.tel, done: new Set() }));
+    amel: r.amelTarih, cerrah: r.cerrah, kaydeden: r.kaydeden, hekim: r.hekim, tel: r.tel, done: new Set() }));
   // Kalça
   hipPatients.forEach(p => L.push({ modul: 'kalca', ad: p.name, id: p.id, taraf: p.side,
-    tani: 'Kalça artroskopisi', amel: p.surgery, cerrah: p.cerrah || '', tel: p.tel || '',
+    tani: 'Kalça artroskopisi', amel: p.surgery, cerrah: p.cerrah || '', kaydeden: p.kaydeden || '', tel: p.tel || '',
     done: new Set(Object.keys(p.fu || {})) }));
-  L.forEach(p => { p.sorumlu = sorumluOf(p.cerrah); });
+  L.forEach(p => { p.sorumlu = sorumluOf(p.cerrah, p.kaydeden, p.hekim); });
   return L;
 }
 
@@ -4936,6 +4952,56 @@ function tkDurum(k) {
 function tkSorumluHtml(p) {
   return p.sorumlu ? `<span class="tk-sor">${p.sorumlu}</span>` : '<span class="tk-sor yok">Atanmamış</span>';
 }
+// ─── Takip anketini WhatsApp'tan gönder ─────────────────────────────────────
+// Masaüstünde WhatsApp uygulaması açılır (waAc), mesaj hazır gelir; gönder tuşuna siz basarsınız.
+const TK_FU_KOD = { omuz: { '6. Hafta': '6w', '6. Ay': '6m' },
+                    kalca: { '3. Ay': '3m', '6. Ay': '6m', '12. Ay': '12m' } };
+let TK_LISTE = [];
+function tkTel(v) {   // 05xx… / 5xx… / +90… → 90XXXXXXXXXX
+  let d = txt(v).replace(/\D/g, '');
+  if (!d) return '';
+  if (d.slice(0, 2) === '00') d = d.slice(2);
+  if (d.length === 10 && d[0] === '5') d = '90' + d;
+  else if (d.length === 11 && d[0] === '0') d = '90' + d.slice(1);
+  return d;
+}
+async function tkWa(i, lang, btn) {
+  const x = TK_LISTE[i];
+  if (!x) return;
+  const p = x.p, kod = (TK_FU_KOD[p.modul] || {})[x.donem];
+  if (!kod) return;
+  const en = lang === 'en';
+  const eski = btn.textContent;
+  btn.textContent = '…'; btn.disabled = true;
+  const tel = tkTel(p.tel);
+  const kalca = p.modul === 'kalca';
+  const leg = kalca ? (/sol/i.test(p.taraf) ? 'Sol kalça' : 'Sağ kalça') : txt(p.taraf).toLocaleLowerCase('tr');
+  const prm = { name: p.ad || '', pid: p.id || '', surgery: p.amel || '', leg, fu: kod,
+                procedure: kalca ? 'Kalça Artroskopisi' : (p.tani || ''), lang: en ? 'en' : '', tel4: tel.slice(-4) };
+  let url = '';
+  try {
+    const q = new URLSearchParams(Object.assign({ action: 'newlink', module: kalca ? 'hip' : 'omuz',
+                                                  pin: localStorage.getItem(PIN_KEY) || '' }, prm));
+    const j = await (await fetch(APPS_SCRIPT_URL + '?' + q.toString())).json();
+    if (j && j.status === 'ok' && j.code) url = SHORT_BASE_URL + '?k=' + j.code;
+  } catch (e) { /* aşağıda tam linke düşer */ }
+  if (!url) {
+    const u = new URLSearchParams({ name: prm.name, id: prm.pid, surgery: prm.surgery, leg, fu: kod });
+    if (!kalca) u.set('procedure', prm.procedure);
+    if (en) u.set('lang', 'en');
+    if (prm.tel4) u.set('t4', prm.tel4);
+    url = SHORT_BASE_URL.replace(/q\/$/, '') + (kalca ? 'form-hip.html?' : 'form.html?') + u.toString();
+  }
+  btn.textContent = eski; btn.disabled = false;
+  const donemTr = kalca ? hipFuAd(x.donem).toLocaleLowerCase('tr') : x.donem.toLocaleLowerCase('tr');
+  const DONEM_EN = { '6. Hafta': '6-week', '6. Ay': '6-month', '3. Ay': '3-month', '12. Ay': '1-year' };
+  const ad = (p.ad || '').trim();
+  const msg = en
+    ? `Hello ${ad},\n\nIt is time for your ${DONEM_EN[x.donem] || ''} follow-up after your ${kalca ? 'hip' : 'shoulder'} treatment. Please fill in this short questionnaire (a few minutes):\n\n${url}\n\nThank you.`
+    : `Merhaba ${ad},\n\n${kalca ? 'Kalça' : 'Omuz'} tedaviniz sonrası ${donemTr} kontrol anketinizin zamanı geldi. Birkaç dakikanızı alacak kısa anketi doldurur musunuz?\n\n${url}\n\nTeşekkürler.`;
+  waAc(tel, msg);
+}
+
 function tkSec(tur, v) {
   if (tur === 'kisi') takipKisi = v; else takipPencere = v;
   renderTakip();
@@ -4950,6 +5016,7 @@ function renderTakip() {
     if (t) tum.push(Object.assign({ p }, t));
   });
   tum.sort((a, b) => a.kalan - b.kalan);
+  TK_LISTE = tum;
   const eksik = hastalar.filter(p => !p.amel);
 
   // Sekme rozeti: gecikmiş varsa kırmızı, yoksa bu haftakiler turuncu
@@ -4985,12 +5052,15 @@ function renderTakip() {
   const kisi = p => `${tkSorumluHtml(p)}${p.cerrah ? `<div class="tk-alt">Cerrah: ${p.cerrah}</div>` : ''}`;
   document.getElementById('takipTable').innerHTML = `<thead><tr>
       <th>Durum</th><th>Hasta</th><th>Branş · tanı</th><th>Dönem</th><th>Anket tarihi</th>
-      <th>Ameliyat</th><th>Primer takip</th><th>Telefon</th></tr></thead><tbody>` +
+      <th>Ameliyat</th><th>Primer takip</th><th>Telefon</th><th></th></tr></thead><tbody>` +
     (liste.length ? liste.map(x => `<tr>
       <td>${tkDurum(x.kalan)}</td><td>${hasta(x.p)}</td><td>${brans(x.p)}</td>
       <td>${x.p.modul === 'kalca' ? hipFuAd(x.donem) : x.donem}</td><td>${fmt(x.tarih)}</td>
-      <td>${parseD(x.p.amel) ? fmt(parseD(x.p.amel)) : '—'}</td><td>${kisi(x.p)}</td><td>${x.p.tel || '—'}</td></tr>`).join('')
-    : `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">✓</div>
+      <td>${parseD(x.p.amel) ? fmt(parseD(x.p.amel)) : '—'}</td><td>${kisi(x.p)}</td><td>${x.p.tel || '—'}</td>
+      <td style="white-space:nowrap">${(TK_FU_KOD[x.p.modul] || {})[x.donem]
+        ? `<button class="tk-wa" onclick="tkWa(${TK_LISTE.indexOf(x)}, 'tr', this)" title="Takip anketini WhatsApp'tan gönder${x.p.tel ? '' : ' — telefon yok, kişiyi siz seçersiniz'}">WhatsApp</button><button class="tk-wa en" onclick="tkWa(${TK_LISTE.indexOf(x)}, 'en', this)" title="İngilizce anket">EN</button>`
+        : '<span class="tk-alt">anket yok</span>'}</td></tr>`).join('')
+    : `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">✓</div>
         <div>${takipPencere ? takipPencere + ' gün içinde' : 'Planlı'} takip yok.</div></div></td></tr>`) + '</tbody>';
   document.getElementById('tkNot').textContent = liste.some(x => x.p.modul === 'acl')
     ? 'ACL takip anketi henüz kurulmadı; ACL satırları yalnız zamanı gösterir.' : '';
