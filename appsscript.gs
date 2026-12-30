@@ -568,6 +568,13 @@ function doGet(e) {
     return ContentService.createTextOutput(JSON.stringify(Object.assign({ status: 'ok', cerrahOneri: cerrahOneri_() }, kim)))
       .setMimeType(ContentService.MimeType.JSON);
   }
+  // Hekim uygulaması "Takipler" sekmesi: zamanı gelen kontrol anketleri (girenin modülleri)
+  if (e.parameter.action === 'takipler') {
+    const kim = kimlik_(e);
+    if (!kim) return unauthorized_();
+    return ContentService.createTextOutput(JSON.stringify(Object.assign({ status: 'ok' }, takipListesi_(kim))))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   if (e.parameter.action === 'newlink') {
     const izin = izinli_(e, e.parameter.module || 'omuz');
     if (!izin) return unauthorized_();
@@ -1032,6 +1039,138 @@ function sorumluHaritasi_() {
     out.push({ ad: ad, cerrahlar: cer });
   });
   return out;
+}
+
+// ─── Takip planı (dashboard "Takipler" ile aynı kurallar) ───────────────────
+// Hasta başına sıradaki doldurulmamış dönem; bir sonraki dönemin günü gelmişse
+// önceki kaçırılmış sayılır. Primer takip: cerraha göre, yoksa kaydeden/hekime göre.
+const TAKIP_PLAN = {
+  omuz:  [['6. Hafta', 42, '6w'], ['6. Ay', 180, '6m']],
+  acl:   [['6. Ay', 180, ''], ['1. Yıl', 365, ''], ['2. Yıl', 730, '']],
+  kalca: [['3. Ay', 90, '3m'], ['6. Ay', 180, '6m'], ['12. Ay', 365, '12m']],
+};
+function takipListesi_(kim) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const S = function (v) { return String(v == null ? '' : v).trim(); };
+  const gun = function (v) {
+    if (v instanceof Date) return Utilities.formatDate(v, 'Europe/Istanbul', 'yyyy-MM-dd');
+    const t = S(v), m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+    if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    return /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : '';
+  };
+  const pk = function (v) { return S(v).toUpperCase().replace(/\s+/g, ''); };
+  const rows = function (name) {
+    const sh = ss.getSheetByName(name);
+    return sh && sh.getLastRow() >= 2 ? sh.getDataRange().getValues().slice(1) : [];
+  };
+  const har = sorumluHaritasi_();
+  const UNV = /^((prof|doç|doc|op|uzm|dr)\.?\s*)+/i;
+  const key = function (v) { return S(v).replace(/\s+/g, ' ').replace(UNV, '').trim().toLocaleLowerCase('tr'); };
+  function sorumlu(cerrah, kaydeden, hekim) {
+    const k = key(cerrah);
+    if (k) for (let i = 0; i < har.length; i++)
+      if (har[i].cerrahlar.some(function (c) { return key(c) === k; })) return har[i].ad;
+    if (S(kaydeden) === 'Ana araştırmacı') return har[0].ad;
+    const adlar = [kaydeden, hekim];
+    for (let j = 0; j < adlar.length; j++) {
+      const h = key(adlar[j]);
+      if (h.length < 3) continue;
+      for (let i = 0; i < har.length; i++) { const a = key(har[i].ad); if (a === h || a.indexOf(h + ' ') === 0) return har[i].ad; }
+    }
+    return '';
+  }
+  const mod = function (m) { return kim.rol === 'ana' || kim.moduller.indexOf(m) > -1; };
+  const L = [];
+
+  if (mod('omuz')) {
+    const om = {};
+    const ok = function (id, ad) { return pk(id) || ('ad:' + S(ad).toLocaleLowerCase('tr')); };
+    rows(RC_SHEET).forEach(function (r) {
+      if (!S(r[2]) && !S(r[3])) return;
+      om[ok(r[2], r[3])] = { modul: 'omuz', ad: S(r[3]), id: S(r[2]), taraf: S(r[11]), tani: S(r[RC_DOC_COL + 1]),
+        amel: gun(r[RC_DOC_COL + 11]), hekim: S(r[RC_DOC_COL - 1]), tel: S(r[RC_TEL_COL - 1]),
+        cerrah: S(r[RC_CERRAH_COL - 1]), kaydeden: S(r[RC_KAYDEDEN_COL - 1]), vaka: S(r[RC_VAKA_COL - 1]), done: {} };
+    });
+    [DEFAULT_SHEET].concat(Object.keys(DIAG_SHEETS).map(function (k) { return DIAG_SHEETS[k]; })).forEach(function (n) {
+      rows(n).forEach(function (r) {
+        if (!S(r[3]) && !S(r[4])) return;
+        const k = ok(r[3], r[4]);
+        let p = om[k];
+        if (!p) p = om[k] = { modul: 'omuz', ad: S(r[4]), id: S(r[3]), taraf: S(r[8]), tani: S(r[5]), amel: '',
+                              hekim: '', tel: '', cerrah: '', kaydeden: '', vaka: '', done: {} };
+        if (!p.amel) p.amel = gun(r[6]);
+        if (!p.tel) p.tel = S(r[TEL_COL - 1]);
+        let fu = S(r[20]);
+        if (['Pre-op', '6. Hafta', '6. Ay'].indexOf(fu) < 0) {
+          const d = r[7] === '' || r[7] == null ? null : Number(r[7]);
+          fu = d === null || d <= 0 ? 'Pre-op' : d <= 100 ? '6. Hafta' : '6. Ay';
+        }
+        p.done[fu] = 1;
+      });
+    });
+    Object.keys(om).forEach(function (k) { L.push(om[k]); });
+  }
+  if (mod('acl')) rows(ACL_SHEET).forEach(function (r) {
+    if (!S(r[2]) && !S(r[3])) return;
+    L.push({ modul: 'acl', ad: S(r[3]), id: S(r[2]), taraf: S(r[14]),
+      tani: S(r[87]) === 'Revizyon' ? 'ACL revizyonu' : 'ACL rekonstrüksiyonu', amel: gun(r[70]), hekim: S(r[47]),
+      tel: S(r[ACL_TEL_COL - 1]), cerrah: S(r[ACL_CERRAH_COL - 1]), kaydeden: S(r[ACL_KAYDEDEN_COL - 1]), done: {} });
+  });
+  if (mod('kalca')) {
+    const hk = {};
+    rows(HIP_OP_SHEET).forEach(function (r) {
+      const k = (S(r[1]) || S(r[2])).toLowerCase();
+      if (!k) return;
+      hk[k] = { modul: 'kalca', ad: S(r[2]), id: S(r[1]), taraf: S(r[4]), tani: 'Kalça artroskopisi', amel: gun(r[5]),
+        hekim: '', tel: S(r[HIP_TEL_COL - 1]), cerrah: S(r[HIP_CERRAH_COL - 1]), kaydeden: S(r[HIP_KAYDEDEN_COL - 1]), done: {} };
+    });
+    rows(HIP_SHEET).forEach(function (r) {
+      const k = (S(r[3]) || S(r[4])).toLowerCase();
+      if (!k) return;
+      if (!hk[k]) hk[k] = { modul: 'kalca', ad: S(r[4]), id: S(r[3]), taraf: S(r[8]), tani: 'Kalça artroskopisi',
+                            amel: gun(r[6]), hekim: '', tel: '', cerrah: '', kaydeden: '', done: {} };
+      if (S(r[9])) hk[k].done[S(r[9])] = 1;
+    });
+    Object.keys(hk).forEach(function (k) { L.push(hk[k]); });
+  }
+
+  const bugun = new Date(Utilities.formatDate(new Date(), 'Europe/Istanbul', 'yyyy-MM-dd') + 'T00:00:00Z');
+  const hedef = function (iso, g) {
+    const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + g);
+    return { tarih: d.toISOString().slice(0, 10), kalan: Math.round((d - bugun) / 86400000) };
+  };
+  const items = [], eksik = [];
+  L.forEach(function (p) {
+    const out = { modul: p.modul, ad: p.ad, id: p.id, taraf: p.taraf, tani: p.tani, amel: p.amel, tel: p.tel,
+                  cerrah: p.cerrah, vaka: p.vaka || '', sorumlu: sorumlu(p.cerrah, p.kaydeden, p.hekim) };
+    if (!p.amel) { eksik.push(out); return; }
+    const plan = TAKIP_PLAN[p.modul];
+    for (let i = 0; i < plan.length; i++) {
+      if (p.done[plan[i][0]]) continue;
+      const h = hedef(p.amel, plan[i][1]);
+      const sn = plan[i + 1] && !p.done[plan[i + 1][0]] ? hedef(p.amel, plan[i + 1][1]) : null;
+      if (sn && sn.kalan <= 0) continue;
+      out.donem = plan[i][0]; out.fu = plan[i][2]; out.hedef = h.tarih; out.kalan = h.kalan;
+      items.push(out);
+      return;
+    }
+  });
+  // Bu dönem için daha önce link gönderildi mi, hasta açtı mı (Kisa_Linkler kaydı)
+  const lk = {};
+  rows(LINK_SHEET).forEach(function (r) {
+    if (!(r[8] instanceof Date) || !S(r[3]) || !S(r[6])) return;
+    const k = pk(r[3]) + '|' + S(r[6]);
+    if (!lk[k] || r[8] > lk[k].t) lk[k] = { t: r[8], acildi: Number(r[10]) || 0 };
+  });
+  items.forEach(function (x) {
+    const l = x.fu && lk[pk(x.id) + '|' + x.fu];
+    if (l) x.link = { tarih: Utilities.formatDate(l.t, 'Europe/Istanbul', 'yyyy-MM-dd'), acildi: l.acildi };
+  });
+  items.sort(function (a, b) { return a.kalan - b.kalan; });
+  // Uydu araştırmacının kendi adı sorumlu listesinde varsa uygulama onunla açılır
+  const ben = kim.rol === 'ana' ? har[0].ad
+    : (har.filter(function (x) { return key(x.ad) === key(kim.ad); })[0] || {}).ad || '';
+  return { items: items, eksik: eksik, ben: ben };
 }
 
 // Cerrah alanına öneri: sayfadaki bütün araştırmacıların cerrah listeleri

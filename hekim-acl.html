@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="app-surum" content="2026-12-30a">
+<meta name="app-surum" content="2026-12-30b">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Hekim Girişi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -320,6 +320,31 @@ header{background:rgba(245,245,243,.74);-webkit-backdrop-filter:saturate(180%) b
 .cd-clr{display:block;margin:10px auto 0;border:none;background:none;color:#c80f3c;font:inherit;font-size:14px;cursor:pointer;padding:8px}
 @keyframes cdIn{to{opacity:1;transform:none}}
 @media (min-width:700px){.cd{align-items:center}.cd-p{border-radius:28px;transform:translateY(30px) scale(.96);opacity:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s}.cd.on .cd-p{opacity:1}}
+/* ── Takipler ── */
+.brtab[data-b="takip"]{position:relative;white-space:nowrap}
+.tk-n{position:absolute;top:2px;right:3px;display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;
+  border-radius:99px;background:#e5243b;color:#fff;font-size:10px;font-weight:700;font-family:inherit;line-height:1}
+.tk-n.mid{background:#e08600}
+#tkBar{margin-bottom:12px}
+.tk-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tk-row::-webkit-scrollbar{display:none}
+.tk-ch{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font-size:13px;
+  font-weight:600;color:var(--muted);white-space:nowrap}
+.tk-ch.on{background:var(--text);border-color:var(--text);color:var(--bg)}
+.tk-ch b{margin-left:4px;opacity:.7}
+.tk-sum{font-size:12.5px;color:var(--muted);margin:4px 2px 0}
+.tk-c{cursor:default}
+.tk-bad{background:#ffe5e8;color:#c8102e}
+.tk-mid{background:#fff1d9;color:#a35d00}
+.tk-ok{background:#e9f0ff;color:#1f5cff}
+.tk-act{display:flex;gap:8px;margin-top:12px}
+.tk-wa{flex:1;border:0;border-radius:13px;background:#25d366;color:#fff;font-weight:650;font-size:15px;padding:12px}
+.tk-wa:active{transform:scale(.98)}
+.tk-wa:disabled,.tk-en:disabled{opacity:.6}
+.tk-en{border:1px solid #bfe9cf;background:#fff;color:#128c4b;border-radius:13px;font-weight:700;padding:0 15px}
+.tk-l{font-size:12px;margin-top:8px;color:var(--muted)}
+.tk-l.ok{color:#0f8a4f}
+.tk-h{font-family:var(--mono,inherit);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:22px 2px 10px}
 </style>
 </head>
 <body>
@@ -357,12 +382,14 @@ header{background:rgba(245,245,243,.74);-webkit-backdrop-filter:saturate(180%) b
 
 <main id="listView" hidden>
   <div class="brtabs" id="brTabs">
+    <button class="brtab"    data-b="takip" onclick="setBranch('takip')">Takipler<span class="tk-n" id="tkN" hidden></span></button>
     <button class="brtab on" data-b="rc"  onclick="setBranch('rc')">Omuz</button>
     <button class="brtab"    data-b="acl" onclick="setBranch('acl')">ACL</button>
     <button class="brtab"    data-b="kalca" onclick="gitKalca()">Kalça</button>
   </div>
   <input class="search" id="q" placeholder="Hasta ara…" oninput="renderList()">
-  <button class="newbtn" onclick="toggleNew()">+ Hasta anketsiz vaka aç</button>
+  <button class="newbtn" id="newBtn" onclick="toggleNew()">+ Hasta anketsiz vaka aç</button>
+  <div id="tkBar" hidden></div>
   <div id="newBox" hidden>
     <div class="f"><div class="f-t">Protokol no</div>
       <input class="inp" id="nProt" placeholder="hastane dosya / protokol numarası"></div>
@@ -565,14 +592,14 @@ async function tryPin() {
   try {
     KIM = await api({ action: 'whoami' }, 2);
     const izin = { rc: KIM.moduller.indexOf('omuz') > -1, acl: KIM.moduller.indexOf('acl') > -1,
-                   kalca: KIM.moduller.indexOf('kalca') > -1 };
-    // Yalnız kalça yetkisi olan doğrudan kalça modülüne
-    if (!izin.rc && !izin.acl) { if (izin.kalca) { location.replace('hekim-kalca.html'); return; } throw new Error('MODUL'); }
+                   kalca: KIM.moduller.indexOf('kalca') > -1, takip: true };
+    // Yalnız kalça yetkisi olan doğrudan kalça modülüne (Takipler istenmediyse)
+    if (!izin.rc && !izin.acl && ILK_SEKME !== 'takip') { if (izin.kalca) { location.replace('hekim-kalca.html'); return; } throw new Error('MODUL'); }
     [...document.querySelectorAll('.brtab')].forEach(t => { t.hidden = !izin[t.dataset.b]; });
     if (ILK_SEKME && izin[ILK_SEKME]) brk = ILK_SEKME;
     [...document.querySelectorAll('.brtab')].forEach(t => t.classList.toggle('on', t.dataset.b === brk));
     if (!izin[brk]) {
-      brk = izin.rc ? 'rc' : 'acl';
+      brk = izin.rc ? 'rc' : izin.acl ? 'acl' : 'takip';
       [...document.querySelectorAll('.brtab')].forEach(t => t.classList.toggle('on', t.dataset.b === brk));
     }
     // Uydu araştırmacının adı "dolduran hekim" alanına kendiliğinden gelsin
@@ -581,6 +608,7 @@ async function tryPin() {
     el('hd').hidden = false;
     showList();
     loadCases();
+    if (brk !== 'takip') loadTakip();   // sekme rozeti için arka planda
   } catch (e) {
     localStorage.removeItem(PIN_KEY);   // yazılan kod silinmez — düzeltilebilsin
     el('pinErr').textContent = e.message === 'PIN' ? 'Kod hatalı.'
@@ -598,7 +626,8 @@ function gitKalca() { try { localStorage.setItem(SEKME_KEY, 'kalca'); } catch (e
   const qb = new URLSearchParams(location.search).get('b');
   let son = ''; try { son = localStorage.getItem(SEKME_KEY) || ''; } catch (e) {}
   if (!qb && son === 'kalca' && localStorage.getItem(PIN_KEY)) { location.replace('hekim-kalca.html'); return; }
-  ILK_SEKME = (qb === 'rc' || qb === 'acl') ? qb : (son === 'rc' || son === 'acl') ? son : '';
+  const gec = x => x === 'rc' || x === 'acl' || x === 'takip';
+  ILK_SEKME = gec(qb) ? qb : gec(son) ? son : '';
   if (localStorage.getItem(PIN_KEY)) {
     el('pin').value = localStorage.getItem(PIN_KEY);
     tryPin();
@@ -607,6 +636,7 @@ function gitKalca() { try { localStorage.setItem(SEKME_KEY, 'kalca'); } catch (e
 
 // ─── vaka listesi ───
 async function loadCases(elle) {
+  if (brk === 'takip') return loadTakip(elle);
   el('hSub').textContent = 'yükleniyor…';
   try {
     const j = await api({ action: B().act.cases });
@@ -629,6 +659,9 @@ function pillOf(c) {
 }
 
 function renderList() {
+  const tk = brk === 'takip';
+  el('q').hidden = tk; el('newBtn').hidden = tk; el('tkBar').hidden = !tk;
+  if (tk) { el('newBox').hidden = true; return renderTakip(); }
   const q = (el('q').value || '').toLowerCase().trim();
   const L = cases.filter(c => !q || (c.ad + ' ' + c.id + ' ' + c.spor).toLowerCase().includes(q));
   const bekleyen = cases.filter(c => c.hastaDoldu && !c.tamam).length;
@@ -655,7 +688,7 @@ function esc(s) {
 function showList() {
   el('listView').hidden = false; el('formView').hidden = true;
   el('backBtn').hidden = true; el('reloadBtn').hidden = false;
-  el('hTitle').textContent = 'Vakalar';
+  el('hTitle').textContent = brk === 'takip' ? 'Takipler' : 'Vakalar';
   cur = null;
   renderList();
   window.scrollTo(0, 0);
@@ -671,7 +704,7 @@ const ACL_FORM = [
   { sec: 'Revizyon — önceki ameliyat', when:REVZ, f: [
     { k:'revOrder',  t:'Revizyon sırası', opts:['1. revizyon','2. revizyon','3+ revizyon'] },
     { k:'prevGraft', t:'Önceki greft', opts:['Hamstring (ST/G)','BTB','Kuadriseps tendonu','Allogreft','Sentetik','Bilinmiyor'] },
-    { k:'prevFix',   t:'Önceki fiksasyon', opts:['Askı sistemi','İnterferans vida','Karma','Bilinmiyor'] },
+    { k:'prevFix',   t:'Önceki fiksasyon', opts:['Askı sistemi','İnterferans vida','Staple','Karma','Bilinmiyor'] },
     { k:'prevLat',   t:'Önceki ek lateral prosedür', opts:['Yok','LET','ALL rekonstrüksiyonu','Bilinmiyor'] },
     { k:'femTunnel', t:'Femoral tünel', opts:['Uygun','Vertikal / yüksek','Anterior','Posterior duvar hasarı','Bilinmiyor'] },
     { k:'tibTunnel', t:'Tibial tünel', opts:['Uygun','Anterior','Posterior','Medial / lateral','Bilinmiyor'] },
@@ -1035,7 +1068,12 @@ function waAc(tel, metin) {
   const mobil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
                 (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   const t = encodeURIComponent(metin);
-  if (mobil) { window.open('https://wa.me/' + (tel || '') + '?text=' + t, '_blank'); return; }
+  if (mobil) {
+    const u = 'https://wa.me/' + (tel || '') + '?text=' + t;
+    const w = window.open(u, '_blank');
+    if (!w) location.href = u;          // link üretmek için beklenince iOS açılır pencereyi engelleyebiliyor
+    return;
+  }
   let gitti = false;
   const kac = () => { gitti = true; };
   window.addEventListener('blur', kac, { once: true });
@@ -1082,6 +1120,106 @@ async function waGonder(btn) {
     : `Merhaba ${ad},\n\n${brk === 'acl' ? 'Dizinizin' : 'Omzunuzun'} ${donem} için lütfen aşağıdaki kısa anketi doldurur musunuz? Birkaç dakika sürüyor, yanıtlarınız doğrudan doktorunuza ulaşıyor.\n\n${url}\n\nTeşekkürler.`;
   const tel = telNormal(d['Telefon']);
   waAc(tel, msg);
+}
+
+/* ═══ TAKİPLER ═══════════════════════════════════════════════════════════
+   Zamanı gelen kontrol anketleri — sunucu (action=takipler) hasta başına sıradaki
+   dönemi, primer takip eden uzmanı ve bu dönem için daha önce link gönderilip
+   gönderilmediğini hesaplar. Burada liste + WhatsApp ile gönder.            */
+let TK = null, tkKisi = null, tkPencere = 14, TK_L = [];
+const TK_MOD = { omuz: 'Omuz', acl: 'ACL', kalca: 'Kalça' };
+const TK_EN = { '6. Hafta': '6-week', '6. Ay': '6-month', '3. Ay': '3-month', '12. Ay': '1-year' };
+const trTarih = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
+const tkDonemAd = d => d === '12. Ay' ? '1. yıl' : d.toLocaleLowerCase('tr');
+async function loadTakip(elle) {
+  if (brk === 'takip') el('hSub').textContent = 'yükleniyor…';
+  try {
+    const j = await api({ action: 'takipler' });
+    if (!j || j.status !== 'ok') throw new Error('veri');
+    TK = j;
+    if (tkKisi === null) tkKisi = KIM && KIM.rol === 'uydu' && j.ben ? j.ben : 'Tümü';
+    tkRozet();
+    if (brk === 'takip') { renderTakip(); if (elle) toast('Takipler güncellendi'); }
+  } catch (e) {
+    if (brk === 'takip') { el('hSub').textContent = 'bağlanılamadı'; toast('Bağlanılamadı', true); }
+  }
+}
+const tkBenim = x => tkKisi === 'Tümü' || (x.sorumlu || 'Atanmamış') === tkKisi;
+function tkRozet() {
+  const L = ((TK && TK.items) || []).filter(tkBenim);
+  const gec = L.filter(x => x.kalan < 0).length, yak = L.filter(x => x.kalan >= 0 && x.kalan <= 7).length;
+  const n = el('tkN'); if (!n) return;
+  n.hidden = !(gec || yak); n.textContent = gec || yak; n.className = 'tk-n' + (gec ? '' : ' mid');
+}
+function tkSec(t, v) { if (t === 'k') tkKisi = v; else tkPencere = v; tkRozet(); renderTakip(); }
+function renderTakip() {
+  if (!TK) { el('cases').innerHTML = '<div class="empty"><div class="big">⏳</div>Takipler yükleniyor…</div>'; return; }
+  const tum = TK.items || [];
+  const kisiler = [...new Set(tum.concat(TK.eksik || []).map(x => x.sorumlu || 'Atanmamış'))]
+    .sort((a, b) => a === 'Atanmamış' ? 1 : b === 'Atanmamış' ? -1 : a.localeCompare(b, 'tr'));
+  if (tkKisi !== 'Tümü' && !kisiler.includes(tkKisi)) tkKisi = 'Tümü';
+  const say = k => tum.filter(x => k === 'Tümü' || (x.sorumlu || 'Atanmamış') === k).length;
+  const benim = tum.filter(tkBenim);
+  TK_L = benim.filter(x => !tkPencere || x.kalan <= tkPencere);
+  const gec = benim.filter(x => x.kalan < 0).length;
+  el('hSub').textContent = TK_L.length + ' takip' + (gec ? ' · ' + gec + ' gecikmiş' : '') + kimEk();
+  el('tkBar').innerHTML =
+    `<div class="tk-row">${['Tümü'].concat(kisiler).map(k =>
+      `<button class="tk-ch${k === tkKisi ? ' on' : ''}" onclick='tkSec("k", ${JSON.stringify(k)})'>${esc(k)}<b>${say(k)}</b></button>`).join('')}</div>
+     <div class="tk-row">${[[7, '7 gün'], [14, '14 gün'], [30, '30 gün'], [0, 'Tümü']].map(([v, a]) =>
+      `<button class="tk-ch${v === tkPencere ? ' on' : ''}" onclick="tkSec('p', ${v})">${a}</button>`).join('')}</div>`;
+  const durum = k => k < 0 ? `<span class="pill tk-bad">${-k} gün gecikti</span>`
+    : k === 0 ? '<span class="pill tk-mid">Bugün</span>'
+    : `<span class="pill ${k <= 7 ? 'tk-mid' : 'tk-ok'}">${k} gün kaldı</span>`;
+  const kart = (x, i) => `<div class="case tk-c">
+      <div class="case-top"><div class="case-name">${esc(x.ad) || 'İsimsiz'}</div>${durum(x.kalan)}</div>
+      <div class="case-meta">${[TK_MOD[x.modul], esc(x.tani), esc(x.taraf)].filter(Boolean).join(' · ')}
+        <br><b>${x.modul === 'kalca' ? tkDonemAd(x.donem).replace(/^./, c => c.toLocaleUpperCase('tr')) : esc(x.donem)}</b> anketi · ${trTarih(x.hedef)} · ameliyat ${trTarih(x.amel)}
+        <br>Primer: <b>${esc(x.sorumlu) || 'Atanmamış'}</b>${x.cerrah ? ' · ' + esc(x.cerrah) : ''}</div>
+      ${x.fu ? `<div class="tk-act">
+          <button class="tk-wa" onclick="tkGonder(${i}, 'tr', this)">${x.tel ? 'WhatsApp ile gönder' : 'WhatsApp · numara yok'}</button>
+          <button class="tk-en" onclick="tkGonder(${i}, 'en', this)">EN</button></div>
+        ${x.link ? `<div class="tk-l${x.link.acildi ? ' ok' : ''}">Link ${trTarih(x.link.tarih)} gönderildi · ${x.link.acildi ? 'hasta açtı ✓' : 'henüz açılmadı'}</div>` : ''}`
+        : '<div class="tk-l">ACL takip anketi henüz kurulmadı — yalnız zamanı gösterilir.</div>'}
+    </div>`;
+  let h = TK_L.length ? TK_L.map(kart).join('')
+    : `<div class="empty"><div class="big">✓</div>${tkPencere ? tkPencere + ' gün içinde' : 'Planlı'} takip yok.</div>`;
+  const eks = (TK.eksik || []).filter(tkBenim);
+  if (eks.length) h += `<div class="tk-h">Ameliyat tarihi girilmemiş · ${eks.length}</div>` + eks.map(x =>
+    `<div class="case tk-c"><div class="case-top"><div class="case-name">${esc(x.ad) || 'İsimsiz'}</div></div>
+      <div class="case-meta">${[TK_MOD[x.modul], esc(x.tani), esc(x.taraf)].filter(Boolean).join(' · ')}<br>Primer: <b>${esc(x.sorumlu) || 'Atanmamış'}</b>
+      <br>Takip zamanı hesaplanamıyor — vakaya ameliyat tarihini girin.</div></div>`).join('');
+  el('cases').innerHTML = h;
+}
+async function tkGonder(i, lang, btn) {
+  const x = TK_L[i];
+  if (!x || !x.fu) return;
+  const en = lang === 'en', kalca = x.modul === 'kalca';
+  const eski = btn.textContent; btn.textContent = 'Link üretiliyor…'; btn.disabled = true;
+  const tel = telNormal(x.tel);
+  const leg = kalca ? (/sol/i.test(x.taraf) ? 'Sol kalça' : 'Sağ kalça') : String(x.taraf || '').toLocaleLowerCase('tr');
+  const procedure = kalca ? 'Kalça Artroskopisi' : (x.tani || '');
+  let url = '';
+  try {
+    const j = await api({ action: 'newlink', module: kalca ? 'hip' : 'omuz', name: x.ad, pid: x.id, surgery: x.amel,
+      leg, fu: x.fu, procedure, lang: en ? 'en' : '', tel4: tel.slice(-4) }, 3);
+    if (j && j.code) url = KISA + '?k=' + j.code;
+  } catch (e) { /* kısaltma olmazsa tam link */ }
+  if (!url) {
+    const p = new URLSearchParams({ name: x.ad, id: x.id, surgery: x.amel, leg, fu: x.fu });
+    if (!kalca) p.set('procedure', procedure);
+    if (en) p.set('lang', 'en');
+    if (tel) p.set('t4', tel.slice(-4));
+    url = BASE + (kalca ? 'form-hip.html?' : 'form.html?') + p.toString();
+  }
+  btn.textContent = eski; btn.disabled = false;
+  const ad = (x.ad || '').trim();
+  const msg = en
+    ? `Hello ${ad},\n\nIt is time for your ${TK_EN[x.donem] || ''} follow-up after your ${kalca ? 'hip' : 'shoulder'} treatment. Please fill in this short questionnaire (a few minutes):\n\n${url}\n\nThank you.`
+    : `Merhaba ${ad},\n\n${kalca ? 'Kalça' : 'Omuz'} tedaviniz sonrası ${tkDonemAd(x.donem)} kontrol anketinizin zamanı geldi. Birkaç dakikanızı alacak kısa anketi doldurur musunuz?\n\n${url}\n\nTeşekkürler.`;
+  x.link = { tarih: new Date().toISOString().slice(0, 10), acildi: 0 };
+  waAc(tel, msg);
+  setTimeout(renderTakip, 800);
 }
 
 /* Hekim hastayı göremeyecekse linki asistana gönderir, hasta ona ulaşır.
