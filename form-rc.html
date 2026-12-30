@@ -350,7 +350,30 @@ const PREVIEW = qp.get('preview') === '1';
    ASES, WORC ve Tegner gibi ölçeklerde ORİJİNAL İngilizce ifadeler kullanılır —
    Türkçeden geri çevirmek ölçeği bozar.                                     */
 const LANG = qp.get('lang') === 'en' ? 'en' : 'tr';
+// Tanıyı hekim koyar, linkle gelir. Bankart'ta çıkık öyküsü de sorulur.
+const DX = qp.get('dx') || '';
+const INST = DX.indexOf('Bankart') === 0;
 const EN = {
+  'Omzunuz bugüne kadar kaç kez çıktı?':'How many times has your shoulder dislocated so far?',
+  'Tam sayıyı hatırlamıyorsanız yaklaşık yazın. Hiç tam çıkmadıysa 0 yazın.':'If you do not remember exactly, an estimate is fine. Enter 0 if it has never fully dislocated.',
+  'İlk çıkıkta kaç yaşındaydınız?':'How old were you when it first dislocated?',
+  'Omzunuz en son ne zaman çıktı?':'When did your shoulder last dislocate?',
+  'Son 1 ay içinde':'Within the last month', '1–6 ay önce':'1–6 months ago',
+  'Omzunuz çıktığında genellikle nasıl yerine oturuyor?':'When it dislocates, how does it usually go back in?',
+  'Kendiliğinden':'By itself', 'Kendim oturtuyorum':'I put it back myself',
+  'Hastanede, uyutulmadan':'In hospital, without being put to sleep', 'Hastanede, uyutularak':'In hospital, put to sleep',
+  'Omzunuzdaki boşluk hissi':'Feeling of looseness in your shoulder',
+  'Tam çıkmadan, yerinden kayıp geri giriyormuş gibi oluyor mu?':'Does it feel as if it slips out and back in without fully dislocating?',
+  'Uyurken veya giyinmek gibi günlük işlerde de çıktığı ya da kaydığı oluyor mu?':'Does it dislocate or slip during sleep or everyday tasks such as getting dressed?',
+  'Diğer omzunuz hiç çıktı mı veya ameliyat oldu mu?':'Has your other shoulder ever dislocated or been operated on?',
+  'Güreş / dövüş sporu':'Wrestling / combat sports',
+  'Omzunuz ilk kez nasıl çıktı?':'How did your shoulder first dislocate?',
+  'Omzunuzdaki şikâyet nasıl başladı?':'How did your shoulder problem start?',
+  'Travmatik mi, kendiliğinden mi olduğu tedavi seçimini etkiliyor.':'Whether it followed an injury or happened on its own affects the choice of treatment.',
+  'Spor sırasında':'During sport', 'Darbe, düşme veya kolun zorla geriye gitmesi':'A hit, a fall or the arm being forced backwards',
+  'Spor dışı bir düşme, kaza veya darbe':'A fall, accident or blow outside sport', 'Trafik, iş kazası, ev içinde düşme…':'Traffic, work accident, a fall at home…',
+  'Nöbet (sara) veya elektrik çarpması':'A seizure or an electric shock', 'Kasılma sırasında çıktı':'It came out during the muscle contraction',
+  'Travma olmadan, kendiliğinden':'Without injury, on its own', 'Kolu kaldırırken, uzanırken, uykuda — belirgin bir olay yok':'Lifting or reaching, during sleep: no clear event',
   // ── Kabuk ──
   'Omuz Ameliyat Öncesi Değerlendirme':'Shoulder Pre-operative Assessment',
   'Ameliyat öncesi değerlendirme':'Pre-operative assessment',
@@ -726,6 +749,16 @@ const SPOR_DUZEY = [
   ['Rekreasyonel düzenli','Haftada en az bir kez, lisansım yok'],
   ['Weekend warrior','Düzensiz, ayda birkaç kez'],
 ];
+const SON_CIKIK = ['Son 1 ay içinde','1–6 ay önce','6–12 ay önce','1 yıldan uzun süre önce'];
+// Oluş mekanizması: travmatik (TUBS) ile travmasız (AMBRI) ayrımı
+const MEKANIZMA = [
+  ['Spor sırasında','Darbe, düşme veya kolun zorla geriye gitmesi'],
+  ['Spor dışı bir düşme, kaza veya darbe','Trafik, iş kazası, ev içinde düşme…'],
+  ['Nöbet (sara) veya elektrik çarpması','Kasılma sırasında çıktı'],
+  ['Travma olmadan, kendiliğinden','Kolu kaldırırken, uzanırken, uykuda — belirgin bir olay yok'],
+];
+const YERINE = ['Kendiliğinden','Kendim oturtuyorum','Hastanede, uyutulmadan','Hastanede, uyutularak'];
+if (INST) SPORLAR.splice(SPORLAR.length - 1, 0, 'Güreş / dövüş sporu');
 const BAS_USTU = ['Sürekli','Ara sıra','Hayır'];
 const ENJEKSIYON = ['Hiç olmadım','1 kez','2 kez','3 ve üzeri'];
 // Çok sayıda ve son 6 ay içindeki enjeksiyon retear riskini belirgin artırıyor
@@ -770,10 +803,27 @@ const QS = [
   {k:'durMon',  type:'num',    title:'Omuz şikâyetiniz kaç aydır sürüyor?',
    sub:'Yaklaşık bir sayı yeterli. Şikâyet süresi, iyileşme şansını etkileyen en önemli bilgilerden biri.',
    ph:'8', id:'f_durm', max:600},
-  {k:'onset',   type:'choice', title:'Şikâyetiniz nasıl başladı?', pairs:BASLANGIC},
+  // Bankart'ta başlangıç, aşağıdaki oluş mekanizması sorusundan türetilir
+  {k:'onset',   type:'choice', title:'Şikâyetiniz nasıl başladı?', pairs:BASLANGIC, when:()=>!INST},
   {k:'traumaDate',type:'date', title:'Travma hangi tarihte oldu?',
    sub:'Tam gününü hatırlamıyorsanız yaklaşık tarihi seçin.',
-   when:()=>A.onset && A.onset.indexOf('Sinsi')<0},
+   when:()=>!INST && A.onset && A.onset.indexOf('Sinsi')<0},
+  {k:'dislN',   type:'num',    title:'Omzunuz bugüne kadar kaç kez çıktı?',
+   sub:'Tam sayıyı hatırlamıyorsanız yaklaşık yazın. Hiç tam çıkmadıysa 0 yazın.',
+   ph:'3', id:'f_disl', max:500, when:()=>INST},
+  {k:'instMech',type:'choice', title:'Omzunuz ilk kez nasıl çıktı?', pairs:MEKANIZMA,
+   sub:'Travmatik mi, kendiliğinden mi olduğu tedavi seçimini etkiliyor.', when:()=>INST && +A.dislN>0},
+  {k:'instMech',type:'choice', title:'Omzunuzdaki şikâyet nasıl başladı?', pairs:MEKANIZMA,
+   sub:'Travmatik mi, kendiliğinden mi olduğu tedavi seçimini etkiliyor.', when:()=>INST && A.dislN!==undefined && A.dislN!=='' && +A.dislN===0},
+  {k:'dislAge', type:'num',    title:'İlk çıkıkta kaç yaşındaydınız?', ph:'19', id:'f_disla', max:100,
+   when:()=>INST && +A.dislN>0},
+  {k:'dislLast',type:'choice', title:'Omzunuz en son ne zaman çıktı?', opts:SON_CIKIK,
+   when:()=>INST && +A.dislN>0},
+  {k:'dislReduce',type:'choice', title:'Omzunuz çıktığında genellikle nasıl yerine oturuyor?', opts:YERINE,
+   when:()=>INST && +A.dislN>0},
+  {k:'instYn',  type:'yn',     title:'Omzunuzdaki boşluk hissi', sub:'Hepsini yanıtlayın.', when:()=>INST, q:[
+    ['sublux','Tam çıkmadan, yerinden kayıp geri giriyormuş gibi oluyor mu?'],
+    ['dislEasy','Uyurken veya giyinmek gibi günlük işlerde de çıktığı ya da kaydığı oluyor mu?']]},
   {k:'workComp',type:'choice', title:'Bu şikâyet için açılmış bir iş kazası veya meslek hastalığı dosyanız var mı?',
    opts:IS_KAZASI},
   {k:'workLoad',type:'choice', title:'İşiniz omzunuzu ne kadar zorluyor?', pairs:IS_YUKU},
@@ -825,7 +875,7 @@ const QS = [
 
   {k:'history', type:'yn',     title:'Geçmişiniz', sub:'Hepsini yanıtlayın.', q:[
     ['prevSurgSame','Aynı omzunuzdan daha önce ameliyat oldunuz mu?'],
-    ['prevOther','Diğer omzunuzda da manşet yırtığı veya ameliyatı oldu mu?'],
+    ['prevOther',INST ? 'Diğer omzunuz hiç çıktı mı veya ameliyat oldu mu?' : 'Diğer omzunuzda da manşet yırtığı veya ameliyatı oldu mu?'],
     ['neckProb','Boyun fıtığı veya boyun ağrısı sorununuz var mı?']]},
 
   {k:'asesPain',type:'vas',    title:'Omuz ağrınız ne kadar şiddetli?',
@@ -833,7 +883,8 @@ const QS = [
   {k:'ases',    type:'ases',   title:'Bu işleri yapabiliyor musunuz?',
    sub:'Ağrılı omzunuzu düşünerek yanıtlayın.'},
 
-  ...WORC.map(w => ({ k:'worc_'+w.k, type:'worc', ww:w,
+  // Bankart'ta WORC yerine ikinci bölümde (form.html) WOSI sorulur
+  ...(INST ? [] : WORC).map(w => ({ k:'worc_'+w.k, type:'worc', ww:w,
     title:w.ad, sub:w.giris || 'Son bir haftayı düşünerek her satırı işaretleyin.' })),
 
   {k:'expGoal', type:'choice', title:'Ameliyattan en çok ne bekliyorsunuz?',
@@ -1369,9 +1420,12 @@ function submit(){
     asesPain:A.asesPain, ases:asesScore(),
     worcS:worcDom('ws'), worcSp:worcDom('wsp'), worcW:worcDom('ww'),
     worcL:worcDom('wl'), worcE:worcDom('we'), worc:worcPct(),
+    ...(INST ? { instMech:A.instMech||'', onset:A.instMech ? (A.instMech.indexOf('Travma olmadan')===0 ? 'Sinsi başladı' : 'Travma ile başladı') : '',
+                 dislN:A.dislN, dislAge:+A.dislN>0?A.dislAge:'', dislLast:+A.dislN>0?A.dislLast:'',
+                 dislReduce:+A.dislN>0?A.dislReduce:'', sublux:A.sublux, dislEasy:A.dislEasy } : {}),
     expectGoal:A.expGoal||'', expectPct:A.expPct,
     asesRaw:(A.ases||[]).join(','),
-    worcRaw:WORC.map(k=>(A['worc_'+k.k]||[]).join(',')).join(' | '),
+    worcRaw:INST ? '' : WORC.map(k=>(A['worc_'+k.k]||[]).join(',')).join(' | '),
   };
 
   if (PREVIEW){ setTimeout(()=>{ go(LAST,1); kopru(true); },500); return; }
@@ -1401,7 +1455,7 @@ function ikinciBolum(){
   const p = new URLSearchParams({
     name: A.name || '', id: A.protokol || qp.get('id') || '',
     leg: (A.side || '').toLocaleLowerCase('tr'), fu: 'preop',
-    procedure: 'Rotator Manşet',
+    procedure: DX || 'Rotator Manşet',   // tanı sabit yazılıydı; Bankart/kalsifik yanlış tabloya düşüyordu
     tel: '1',
   });
   if (LANG === 'en') p.set('lang', 'en');

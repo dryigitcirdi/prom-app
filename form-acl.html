@@ -193,6 +193,10 @@ const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzCfdhoKPMPsHNM
 const qp = new URLSearchParams(location.search);
 // ?yalniz=tegner → yalnız iki Tegner sorusu (hastaya yeniden sormak için); yalnız o iki hücre güncellenir
 const YALNIZ = qp.get('yalniz') === 'tegner';
+// Revizyon: hekim vakayı "Revizyon" açtıysa link dx=Revizyon taşır → önceki ameliyat soruları eklenir.
+// dx=Revizyon-ek → anketi primer olarak doldurmuş hastaya YALNIZ revizyon soruları sorulur.
+const REV_EK = qp.get('dx') === 'Revizyon-ek';
+const REV = qp.get('dx') === 'Revizyon' || REV_EK;
 // (soru ekranları kurulmadan önce tanımlı olmalı) Hekimin girdiği numaranın son 4 hanesi (kısa linkten). Varsa hasta yalnız onaylar.
 const T4 = (qp.get('t4') || '').replace(/\D/g, '').slice(-4);
 const A = {};
@@ -301,6 +305,27 @@ const DURUM = ['Yön değiştirme / kesme','Sıçrama sonrası iniş','Ani durma
   'Dize doğrudan darbe','Kayak / ekipman kaynaklı','Düşme','Diğer'];
 
 /* ═══ Sorular ═══════════════════════════════════════════════════════════ */
+// Revizyon — önceki ameliyat. Bu ekranlar "rev" işaretli: dx=Revizyon-ek'te yalnız bunlar sorulur.
+const OLAYSIZ = 'Belirgin bir olay olmadı';
+const olaysiz = () => REV && A.revOlay === OLAYSIZ;
+const REV_QS = [
+  {k:'revN',   rev:1, type:'choice', row:true,
+   title:'Bu dizinizden daha önce kaç kez ön çapraz bağ ameliyatı oldunuz?', opts:['1','2','3 veya üzeri']},
+  {k:'revYil', rev:1, type:'num', id:'f_ry1', ph:'2019', min:1980, max:2030,
+   title:'İlk ön çapraz bağ ameliyatınız hangi yıldaydı?', sub:'Yaklaşık da olsa yılı yazın.'},
+  {k:'revYilSon', rev:1, type:'num', id:'f_ry2', ph:'2023', min:1980, max:2030,
+   title:'En son ameliyatınız hangi yıldaydı?', when:()=>A.revN && A.revN !== '1'},
+  {k:'revYer', rev:1, type:'choice', row:true,
+   title:'Önceki ameliyatınız nerede yapıldı?', opts:['Bu hastanede','Başka bir hastanede']},
+  {k:'revSpor', rev:1, type:'choice',
+   title:'Önceki ameliyattan sonra sporunuza dönebilmiş miydiniz?',
+   opts:['Evet, eski seviyemde','Evet, ama daha düşük seviyede','Hayır, dönemedim','Ameliyattan önce de spor yapmıyordum']},
+  {k:'revOlay', rev:1, type:'choice',
+   title:'Bağınız yeniden ne yaparken koptu?', sub:'Travmayla mı, kendiliğinden mi olduğu tedavi planını etkiliyor.',
+   pairs:[['Spor sırasında','Dönme, sıçrayıp inme, ani durma veya temas'],
+          ['Günlük yaşamda','Kayma, düşme, merdiven, trafik kazası…'],
+          [OLAYSIZ,'Dizim zamanla giderek boşalmaya başladı']]},
+];
 const QS_TUM = [
   {k:'protokol',type:'protokol', title:'Protokol numaranız',
    sub:'Hastane kaydınızdaki protokol / dosya numarası. Yanıtlarınızın doğru dosyayla eşleşmesi için gerekli — aynı isimde birden çok hasta olabiliyor.'},
@@ -314,31 +339,36 @@ const QS_TUM = [
   {k:'smoke',   type:'choice',row:true, title:'Sigara kullanıyor musunuz?',
    sub:'İyileşmeyi etkilediği için soruyoruz.', opts:['Hayır','Evet','Bıraktım']},
 
-  {k:'injDate', type:'date',  title:'Dizinizi ne zaman sakatladınız?',
-   sub:'Yaklaşık da olsa tarihi girin — ameliyata kadar geçen süre sonucu doğrudan etkiliyor.'},
-  {k:'side',    type:'choice',row:true, title:'Hangi dizinizi sakatladınız?', opts:['Sağ','Sol']},
+  {k:'injDate', type:'date',  title: REV ? 'Bağınız yeniden ne zaman koptu?' : 'Dizinizi ne zaman sakatladınız?',
+   sub: REV ? 'Yeniden sakatlandığınız ya da dizinizin boşalmaya başladığı tarih — yaklaşık da olsa girin.'
+            : 'Yaklaşık da olsa tarihi girin — ameliyata kadar geçen süre sonucu doğrudan etkiliyor.'},
+  {k:'side',    type:'choice',row:true, title: REV ? 'Hangi dizinizden ameliyat olmuştunuz?' : 'Hangi dizinizi sakatladınız?', opts:['Sağ','Sol']},
 
-  {k:'sport',   type:'choice',title:'Sakatlanma hangi spor sırasında oldu?', opts:SPORLAR},
+  ...(REV ? REV_QS : []),
+
+  {k:'sport',   type:'choice',title:'Sakatlanma hangi spor sırasında oldu?', opts:SPORLAR, when:()=>!olaysiz()},
+  {k:'sport',   type:'choice',title:'Hangi sporu yapıyorsunuz?', sub:'Spor yapmıyorsanız “Spor dışı” seçin.',
+   opts:SPORLAR, when:()=>olaysiz()},
   {k:'level',   type:'choice',title:'Bu sporu hangi düzeyde yapıyorsunuz?', pairs:DUZEY},
   {k:'surface', type:'choice',title:'Hangi zeminde oynuyordunuz?', opts:ZEMIN,
-   when:()=>A.sport !== 'Spor dışı (günlük yaşam, düşme, trafik)'},
+   when:()=>A.sport !== 'Spor dışı (günlük yaşam, düşme, trafik)' && !olaysiz()},
   {k:'setting', type:'choice',row:true, title:'Sakatlık maçta mı antrenmanda mı oldu?',
    opts:['Maç','Antrenman','Serbest oyun'],
-   when:()=>A.sport !== 'Spor dışı (günlük yaşam, düşme, trafik)'},
+   when:()=>A.sport !== 'Spor dışı (günlük yaşam, düşme, trafik)' && !olaysiz()},
   {k:'exposure',type:'exposure', title:'Bu sporu ne kadar yapıyorsunuz?',
    sub:'Sakatlanmadan önceki düzeninizi düşünün.',
    when:()=>A.sport !== 'Spor dışı (günlük yaşam, düşme, trafik)'},
 
   {k:'mech',    type:'choice',title:'Sakatlanma anında temas var mıydı?',
-   sub:'Bu ayrım bizim için çok önemli — lütfen dikkatle seçin.', pairs:MEKANIZMA},
-  {k:'situation',type:'choice',title:'Sakatlanma hangi hareket sırasında oldu?', opts:DURUM},
-  {k:'acute',   type:'yn',    title:'Sakatlanma anı', q:[
+   sub:'Bu ayrım bizim için çok önemli — lütfen dikkatle seçin.', pairs:MEKANIZMA, when:()=>!olaysiz()},
+  {k:'situation',type:'choice',title:'Sakatlanma hangi hareket sırasında oldu?', opts:DURUM, when:()=>!olaysiz()},
+  {k:'acute',   type:'yn',    title:'Sakatlanma anı', when:()=>!olaysiz(), q:[
     ['pop','Dizinizden bir "çat" sesi duydunuz veya hissettiniz mi?'],
     ['cont','Oyuna / aktiviteye devam edebildiniz mi?'],
     ['swell','İlk 24 saat içinde diziniz şişti mi?']]},
 
   {k:'history', type:'yn',    title:'Geçmişiniz', sub:'Hepsini yanıtlayın.', q:[
-    ['aclSame','Aynı dizinizde daha önce ön çapraz bağ yırtığı oldu mu?'],
+    ...(REV ? [] : [['aclSame','Aynı dizinizde daha önce ön çapraz bağ yırtığı oldu mu?']]),
     ['aclOther','Diğer dizinizde ön çapraz bağ yırtığı oldu mu?'],
     ['kneeInj','Dizlerinizde başka bir yaralanma veya ameliyat oldu mu?'],
     ['family','Ailenizde ön çapraz bağ yırtığı geçiren biri var mı?']]},
@@ -356,7 +386,9 @@ const QS_TUM = [
   {k:'marx',    type:'marx',  title:'Aktivite sıklığı',
    sub:'Son bir yılda en sağlıklı ve en aktif olduğunuz dönemi düşünerek yanıtlayın.'},
 ];
-const QS = YALNIZ ? QS_TUM.filter(q => q.type === 'tegner') : QS_TUM;
+const QS = YALNIZ ? QS_TUM.filter(q => q.type === 'tegner')
+         : REV_EK ? QS_TUM.filter(q => q.rev)
+         : QS_TUM;
 
 /* ═══ Ekranlar ══════════════════════════════════════════════════════════ */
 const stage = document.getElementById('stage');
@@ -407,7 +439,7 @@ function bodyFor(q){
       autocomplete="tel" placeholder="05XX XXX XX XX"></div>
       <button type="button" class="tel-yok" onclick="A.telYok=true;next()">Telefon numarası vermek istemiyorum</button>`;
     case 'num': return `<div class="body"><input class="field" id="${q.id}" type="number"
-      inputmode="numeric" min="0" max="120" placeholder="${q.ph||''}"></div>`;
+      inputmode="numeric" min="${q.min||0}" max="${q.max||120}" placeholder="${q.ph||''}"></div>`;
     case 'date': return `<div class="body"><input class="field" id="f_date" type="date"></div>
       <div class="readout" id="dateOut"></div>`;
     case 'hw': return `<div class="body"><div class="pair">
@@ -457,14 +489,15 @@ function bodyFor(q){
 
 stage.innerHTML = `
   <section class="screen cover live" data-i="0">
-    <div class="eyebrow">${YALNIZ ? 'Kısa bir ek soru' : 'Ameliyat öncesi değerlendirme'}</div>
-    <h1>${YALNIZ ? 'Aktivite<br>düzeyiniz' : 'Ön çapraz bağ<br>cerrahisi öncesi'}</h1>
+    <div class="eyebrow">${YALNIZ || REV_EK ? 'Kısa bir ek soru' : 'Ameliyat öncesi değerlendirme'}</div>
+    <h1>${YALNIZ ? 'Aktivite<br>düzeyiniz' : REV_EK ? 'Önceki<br>ameliyatınız' : REV ? 'Ön çapraz bağ<br>revizyonu öncesi' : 'Ön çapraz bağ<br>cerrahisi öncesi'}</h1>
     <p class="sub">${YALNIZ
       ? 'Daha önce doldurduğunuz ankette aktivite düzeyi sorusunu netleştirmek istiyoruz. Yalnızca 2 soru; diğer yanıtlarınız aynen kalır.'
+      : REV_EK ? 'Önceki ön çapraz bağ ameliyatınızla ilgili birkaç soru. Daha önce doldurduğunuz yanıtlar aynen kalır.'
       : 'Ameliyattan önceki diz durumunuzu kayıt altına alıyoruz. Bu bilgiler hem sizin iyileşmenizi takip etmemizi hem de sonuçları uluslararası kayıt verileriyle karşılaştırmamızı sağlıyor.'}</p>
     <div class="facts">
       <div><div class="fact-k">Bölüm</div><div class="fact-v">${QS.length}</div></div>
-      <div><div class="fact-k">Süre</div><div class="fact-v">${YALNIZ ? '~1 dk' : '~8 dk'}</div></div>
+      <div><div class="fact-k">Süre</div><div class="fact-v">${YALNIZ || REV_EK ? '~1 dk' : '~8 dk'}</div></div>
       <div><div class="fact-k">Tarih</div><div class="fact-v" id="today">—</div></div>
     </div>
     <p class="consent"><b>Lütfen sonuna kadar tamamlayın.</b> Yarım bırakılan formlar kaydedilmez.
@@ -476,7 +509,7 @@ stage.innerHTML = `
     <div class="ring"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#fff"
       stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
     <h1>Teşekkür ederiz</h1>
-    <p class="sub">${YALNIZ ? 'Yanıtınız kaydedildi. Bu sayfayı kapatabilirsiniz.' : 'Yanıtlarınız kaydedildi. Doktorunuz ameliyat öncesi değerlendirmenizde bu bilgileri görecek.'}</p>
+    <p class="sub">${YALNIZ || REV_EK ? 'Yanıtınız kaydedildi. Bu sayfayı kapatabilirsiniz.' : 'Yanıtlarınız kaydedildi. Doktorunuz ameliyat öncesi değerlendirmenizde bu bilgileri görecek.'}</p>
   </section>`;
 
 const screens = [...document.querySelectorAll('.screen')];
@@ -559,7 +592,7 @@ function ok(){
   if (q.type==='protokol') A.protokol = val('f_prot').trim().toUpperCase();
   if (q.type==='ident')    A.name = val('f_name');
   if (q.type==='tel'){     A.tel = val('f_tel'); if (A.tel) A.telYok = false; }
-  if (q.type==='num')      A.age  = val(q.id);
+  if (q.type==='num')      A[q.k] = val(q.id);
   if (q.type==='date')     A.injDate = val('f_date');
   if (q.type==='hw'){      A.height = val('f_h'); A.weight = val('f_w'); }
   if (q.type==='exposure'){A.freq=val('f_freq'); A.dur=val('f_dur'); A.months=val('f_mon'); A.years=val('f_yrs'); }
@@ -728,6 +761,16 @@ function submit(){
     koosRaw:KOOS.map(k=>(A['koos_'+k.key]||[]).join(',')).join(' | '),
     marxRaw:(A.marx||[]).join(','),
   };
+  if (REV) Object.assign(payload, { rev:1, priorAclSame:'Evet', revN:A.revN||'', revYil:A.revYil||'',
+    revYilSon:A.revN && A.revN !== '1' ? (A.revYilSon||'') : '', revYer:A.revYer||'',
+    revOlay:A.revOlay||'', revSpor:A.revSpor||'' });
+  if (REV_EK) {
+    const r = { module:'acl-rev', timestamp:new Date().toISOString(),
+      patientId: qp.get('id') || '', side: qp.get('side') || '' };
+    ['revN','revYil','revYilSon','revYer','revOlay','revSpor'].forEach(k => r[k] = payload[k]);
+    for (const k of Object.keys(payload)) delete payload[k];
+    Object.assign(payload, r);
+  }
 
   if (YALNIZ) {
     for (const k of Object.keys(payload)) delete payload[k];

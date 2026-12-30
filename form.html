@@ -105,6 +105,18 @@
       margin-bottom: 20px;
     }
 
+    /* ── WOSI ── */
+    .wosi-sl { -webkit-appearance:none; appearance:none; width:100%; height:32px; background:transparent; cursor:pointer; margin:8px 0 2px; }
+    .wosi-sl::-webkit-slider-runnable-track { height:8px; border-radius:4px; background:#dbe3ef; }
+    .wosi-sl::-moz-range-track { height:8px; border-radius:4px; background:#dbe3ef; }
+    .wosi-sl::-webkit-slider-thumb { -webkit-appearance:none; width:28px; height:28px; margin-top:-10px; border-radius:50%; background:#fff; border:3px solid #b6c2d4; box-shadow:0 2px 8px rgba(0,0,0,.16); }
+    .wosi-sl::-moz-range-thumb { width:24px; height:24px; border-radius:50%; background:#fff; border:3px solid #b6c2d4; }
+    .wosi-q.ok .wosi-sl::-webkit-slider-thumb { background:var(--primary); border-color:var(--primary); }
+    .wosi-q.ok .wosi-sl::-moz-range-thumb { background:var(--primary); border-color:var(--primary); }
+    .wosi-ends { display:flex; justify-content:space-between; gap:12px; font-size:12px; color:var(--muted); }
+    .wosi-ends span { flex:1; } .wosi-ends span:last-child { text-align:right; }
+    .wosi-ends b { color:var(--primary); font-size:14px; }
+
     /* ── VAS Slider ───────────────────────────────── */
     .vas-container { text-align: center; }
     .vas-value-display {
@@ -1048,6 +1060,11 @@
   <div id="dashContainer"></div>
 </div>
 
+<!-- SECTION 12 — WOSI (yalnız Bankart; DASH ile Constant arasında açılır) -->
+<div class="section" id="sec12">
+  <div id="wosiContainer"></div>
+</div>
+
 <!-- ═══════════════════════════════════════════
      SECTION 8 — CONSTANT SCORE
 ════════════════════════════════════════════ -->
@@ -1226,6 +1243,68 @@ const procedureType  = params.get('procedure') || 'Kalsifik Tendinit';
    DASH, SF-12 ve Constant'ta ORİJİNAL İngilizce ifadeler kullanılır.       */
 const LANG = params.get('lang') === 'en' ? 'en' : 'tr';
 const EN = {
+  // ── WOSI (orijinal İngilizce) ──
+  'Fiziksel belirtiler':'Physical symptoms',
+  'Baş üstü hareketlerde omzunuzda ne kadar ağrı oluyor?':'How much pain do you experience in your shoulder with overhead activities?',
+  'Ağrı yok':'No pain',
+  'Aşırı ağrı':'Extreme pain',
+  'Omzunuzda ne kadar sızlama veya zonklama oluyor?':'How much aching or throbbing do you experience in your shoulder?',
+  'Sızlama / zonklama yok':'No aching/throbbing',
+  'Aşırı sızlama / zonklama':'Extreme aching/throbbing',
+  'Omzunuzda ne kadar güçsüzlük veya kuvvet kaybı hissediyorsunuz?':'How much weakness or lack of strength do you experience in your shoulder?',
+  'Güçsüzlük yok':'No weakness',
+  'Aşırı güçsüzlük':'Extreme weakness',
+  'Omzunuzda ne kadar yorgunluk veya dayanıklılık kaybı hissediyorsunuz?':'How much fatigue or lack of stamina do you experience in your shoulder?',
+  'Yorgunluk yok':'No fatigue',
+  'Aşırı yorgunluk':'Extreme fatigue',
+  'Omzunuzda ne kadar klik, çıtırtı veya kütürtü sesi oluyor?':'How much clicking, cracking or snapping do you experience in your shoulder?',
+  'Ses yok':'No clicking',
+  'Aşırı ses':'Extreme clicking',
+  'Omzunuzda ne kadar tutukluk (sertlik) oluyor?':'How much stiffness do you experience in your shoulder?',
+  'Tutukluk yok':'No stiffness',
+  'Aşırı tutukluk':'Extreme stiffness',
+  'Omzunuz yüzünden boyun kaslarınızda ne kadar rahatsızlık oluyor?':'How much discomfort do you experience in your neck muscles as a result of your shoulder?',
+  'Rahatsızlık yok':'No discomfort',
+  'Aşırı rahatsızlık':'Extreme discomfort',
+  'Omzunuzda ne kadar gevşeklik veya yerinden oynama hissi oluyor?':'How much feeling of instability or looseness do you experience in your shoulder?',
+  'Gevşeklik yok':'No instability',
+  'Aşırı gevşeklik':'Extreme instability',
+  'Omzunuzun eksiğini diğer kaslarınızla ne kadar telafi ediyorsunuz?':'How much do you compensate for your shoulder with other muscles?',
+  'Hiç':'Not at all',
+  'Aşırı düzeyde':'Extreme',
+  'Omzunuzda ne kadar hareket kaybı var?':'How much loss of range of motion do you have in your shoulder?',
+  'Kayıp yok':'No loss',
+  'Aşırı kayıp':'Extreme loss',
+  'Spor, boş zaman ve iş':'Sports, recreation & work',
+  'Omzunuz, spora veya boş zaman etkinliklerine katılmanızı ne kadar kısıtladı?':'How much has your shoulder limited the amount you can participate in sports or recreational activities?',
+  'Kısıtlamadı':'Not limited',
+  'Aşırı kısıtladı':'Extremely limited',
+  'Omzunuz, sporunuzun veya işinizin gerektirdiği özel becerileri yapabilmenizi ne kadar etkiledi? (İkisini de etkiliyorsa en çok etkileneni düşünün.)':'How much has your shoulder affected your ability to perform the specific skills required for your sport or work? (If your shoulder affects both sports and work, consider the area that is most affected.)',
+  'Etkilemedi':'Not affected',
+  'Aşırı etkiledi':'Extremely affected',
+  'Etkinlikler sırasında kolunuzu koruma ihtiyacını ne kadar hissediyorsunuz?':'How much do you feel the need to protect your arm during activities?',
+  'Omuz seviyesinin altında ağır eşya kaldırmakta ne kadar zorlanıyorsunuz?':'How much difficulty do you experience lifting heavy objects below shoulder level?',
+  'Zorluk yok':'No difficulty',
+  'Aşırı zorluk':'Extreme difficulty',
+  'Yaşam tarzı':'Lifestyle',
+  'Omzunuzun üzerine düşmekten ne kadar korkuyorsunuz?':'How much fear do you have of falling on your shoulder?',
+  'Korku yok':'No fear',
+  'Aşırı korku':'Extreme fear',
+  'İstediğiniz fiziksel form düzeyini korumakta ne kadar zorlanıyorsunuz?':'How much difficulty do you experience maintaining your desired level of fitness?',
+  'Ailenizle veya arkadaşlarınızla itişip kakışarak şakalaşmakta ne kadar zorlanıyorsunuz?':'How much difficulty do you have "roughhousing" or "horsing around" with family or friends?',
+  'Omzunuz yüzünden uyumakta ne kadar zorlanıyorsunuz?':'How much difficulty do you have sleeping because of your shoulder?',
+  'Duygular':'Emotions',
+  'Omzunuzun ne kadar farkındasınız (aklınız ne kadar omzunuzda)?':'How conscious are you of your shoulder?',
+  'Farkında değilim':'Not conscious',
+  'Aşırı farkındayım':'Extremely conscious',
+  'Omzunuzun daha kötüye gitmesinden ne kadar endişeleniyorsunuz?':'How concerned are you about your shoulder becoming worse?',
+  'Endişe yok':'No concern',
+  'Aşırı endişe':'Extreme concern',
+  'Omzunuz yüzünden ne kadar bıkkınlık hissediyorsunuz?':'How much frustration do you feel because of your shoulder?',
+  'Bıkkınlık yok':'No frustration',
+  'Aşırı bıkkınlık':'Extreme frustration',
+  'Her çizgide size uyan yere dokunun veya kaydırın.':'Tap or slide to the point that fits you on each line.',
+  'WOSI Anketi':'WOSI', 'Omuz İnstabilite Ölçeği':'Shoulder Instability Index',
   // ── Kabuk ──
   'Omuz Değerlendirme Anketi':'Shoulder Assessment',
   'OMUZ DEĞERLENDİRMESİ':'SHOULDER ASSESSMENT',
@@ -1485,7 +1564,8 @@ const fuParam = params.get('fu') || '';
 const followupLabel = FU_MAP[fuParam] || (fuParam === '2w' ? '' : fuParam) || '';
 
 // Kalsifik tendinitte ilk girişim omuz içi iğne (barbotaj/enjeksiyon), ameliyat değil
-function isInjectionFirst(diag) { return diag === 'Kalsifik Tendinit'; }
+// Hekim uygulamasındaki ameliyat öncesi anketten gelindiyse (tel=1) girişim ameliyattır.
+function isInjectionFirst(diag) { return diag === 'Kalsifik Tendinit' && params.get('tel') !== '1'; }
 
 // Hastaya gösterilen dönem adı. Çizelgeye yazılan değer ('Pre-op') DEĞİŞMEZ —
 // yalnızca ekrandaki metin hastanın anlayacağı dile çevrilir.
@@ -2274,8 +2354,9 @@ const headerMeta = [
   { label: 'SF-12 Anketi',          title: 'Genel Sağlık Ölçeği'       },  // 9
   { label: 'Uyku Kalitesi',         title: 'Visual Analog Sleep Scale' },  // 10
   { label: '',                      title: ''                          },  // 11
+  { label: 'WOSI Anketi',           title: 'Omuz İnstabilite Ölçeği'   },  // 12
 ];
-const btnLabels = ['Başla', 'Devam →', 'İleri →', 'İleri →', 'İleri →', 'İleri →', 'İleri →', 'İleri →', 'İleri →', 'İleri →', 'Gönder', ''];
+const btnLabels = ['Başla', 'Devam →', 'İleri →', 'İleri →', 'İleri →', 'İleri →', 'İleri →', 'İleri →', 'İleri →', 'İleri →', 'Gönder', '', 'İleri →'];
 
 function showSection(n) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -2298,7 +2379,7 @@ function showSection(n) {
   document.getElementById('headerTitle').textContent = tt(headerMeta[n]?.title || '');
   document.getElementById('headerSub').textContent   = '';
 
-  const pctMap = [2, 12, 22, 32, 42, 52, 60, 68, 76, 84, 92, 96];
+  const pctMap = [2, 12, 22, 32, 42, 52, 60, 68, 76, 84, 92, 96, 72];
   document.getElementById('progressFill').style.width = (pctMap[n] ?? 2) + '%';
 
   if (n === 1) initDemographics();
@@ -2308,6 +2389,7 @@ function showSection(n) {
   if (n === 6) initER();
   if (n === 10) syncFxBlock();
   if (n === 7) initDASH();
+  if (n === 12) initWOSI();
   if (n === 8) initConstant();
   if (n === 9) initSF12();
   trPass(document.getElementById('sec' + n));
@@ -2350,6 +2432,16 @@ function goNext() {
       alert(`En az 27 soru yanıtlanmalıdır. Şu an ${answered}/30 yanıtlandı.`);
       return;
     }
+    showSection(wosiVar() ? 12 : 8);
+    return;
+  }
+  if (currentSection === 12) {
+    if (wosiN() < 21) {
+      const r = document.querySelector('.wosi-q:not(.ok)');
+      r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      r.style.animation = 'none'; r.offsetHeight; r.style.animation = 'shake 0.35s ease';
+      return;
+    }
     showSection(8);
     return;
   }
@@ -2376,6 +2468,8 @@ function goNext() {
 }
 
 function goBack() {
+  if (currentSection === 12) { showSection(7); return; }
+  if (currentSection === 8 && wosiVar()) { showSection(12); return; }
   if (currentSection > 0) showSection(currentSection - 1);
 }
 
@@ -2408,6 +2502,8 @@ function submitForm() {
     sleep_vas:     scores.sleep,
     sf12_pcs:      scores.sf12_pcs,
     sf12_mcs:      scores.sf12_mcs,
+    ...(wosiVar() ? { wosi: wosiSkor(), wosiP: wosiSkor('p'), wosiS: wosiSkor('s'), wosiL: wosiSkor('l'), wosiE: wosiSkor('e'),
+      wosiRaw: WOSI.map(g => g.q.map((_, i) => wosiAns[g.k + i]).join(',')).join(' | ') } : {}),
     followup:      getFollowup(),
     complication:  fx.comp.join(', '),
     complicationNote: fx.compNote,
@@ -2432,6 +2528,73 @@ function submitForm() {
 }
 
 // ── DASH ──────────────────────────────────────────────────────────────────────
+/* ═══ WOSI — Western Ontario Shoulder Instability Index (yalnız Bankart) ═══
+   21 madde, her biri 0-100 (0 = en iyi). Türkçe metin özgün İngilizce formdan
+   çevrildi, hekim denetiminde; doğrulanmış sürüm: Başar ve ark. 2017.
+   Her dönemde aynen sorulur. Skor = 100 − ortalama → 0-100, yüksek = iyi.   */
+const WOSI = [
+  { k:'p', ad:'Fiziksel belirtiler', q:[
+    ['Baş üstü hareketlerde omzunuzda ne kadar ağrı oluyor?', 'Ağrı yok', 'Aşırı ağrı'],
+    ['Omzunuzda ne kadar sızlama veya zonklama oluyor?', 'Sızlama / zonklama yok', 'Aşırı sızlama / zonklama'],
+    ['Omzunuzda ne kadar güçsüzlük veya kuvvet kaybı hissediyorsunuz?', 'Güçsüzlük yok', 'Aşırı güçsüzlük'],
+    ['Omzunuzda ne kadar yorgunluk veya dayanıklılık kaybı hissediyorsunuz?', 'Yorgunluk yok', 'Aşırı yorgunluk'],
+    ['Omzunuzda ne kadar klik, çıtırtı veya kütürtü sesi oluyor?', 'Ses yok', 'Aşırı ses'],
+    ['Omzunuzda ne kadar tutukluk (sertlik) oluyor?', 'Tutukluk yok', 'Aşırı tutukluk'],
+    ['Omzunuz yüzünden boyun kaslarınızda ne kadar rahatsızlık oluyor?', 'Rahatsızlık yok', 'Aşırı rahatsızlık'],
+    ['Omzunuzda ne kadar gevşeklik veya yerinden oynama hissi oluyor?', 'Gevşeklik yok', 'Aşırı gevşeklik'],
+    ['Omzunuzun eksiğini diğer kaslarınızla ne kadar telafi ediyorsunuz?', 'Hiç', 'Aşırı düzeyde'],
+    ['Omzunuzda ne kadar hareket kaybı var?', 'Kayıp yok', 'Aşırı kayıp'],
+  ]},
+  { k:'s', ad:'Spor, boş zaman ve iş', q:[
+    ['Omzunuz, spora veya boş zaman etkinliklerine katılmanızı ne kadar kısıtladı?', 'Kısıtlamadı', 'Aşırı kısıtladı'],
+    ['Omzunuz, sporunuzun veya işinizin gerektirdiği özel becerileri yapabilmenizi ne kadar etkiledi? (İkisini de etkiliyorsa en çok etkileneni düşünün.)', 'Etkilemedi', 'Aşırı etkiledi'],
+    ['Etkinlikler sırasında kolunuzu koruma ihtiyacını ne kadar hissediyorsunuz?', 'Hiç', 'Aşırı düzeyde'],
+    ['Omuz seviyesinin altında ağır eşya kaldırmakta ne kadar zorlanıyorsunuz?', 'Zorluk yok', 'Aşırı zorluk'],
+  ]},
+  { k:'l', ad:'Yaşam tarzı', q:[
+    ['Omzunuzun üzerine düşmekten ne kadar korkuyorsunuz?', 'Korku yok', 'Aşırı korku'],
+    ['İstediğiniz fiziksel form düzeyini korumakta ne kadar zorlanıyorsunuz?', 'Zorluk yok', 'Aşırı zorluk'],
+    ['Ailenizle veya arkadaşlarınızla itişip kakışarak şakalaşmakta ne kadar zorlanıyorsunuz?', 'Zorluk yok', 'Aşırı zorluk'],
+    ['Omzunuz yüzünden uyumakta ne kadar zorlanıyorsunuz?', 'Zorluk yok', 'Aşırı zorluk'],
+  ]},
+  { k:'e', ad:'Duygular', q:[
+    ['Omzunuzun ne kadar farkındasınız (aklınız ne kadar omzunuzda)?', 'Farkında değilim', 'Aşırı farkındayım'],
+    ['Omzunuzun daha kötüye gitmesinden ne kadar endişeleniyorsunuz?', 'Endişe yok', 'Aşırı endişe'],
+    ['Omzunuz yüzünden ne kadar bıkkınlık hissediyorsunuz?', 'Bıkkınlık yok', 'Aşırı bıkkınlık'],
+  ]},
+];
+const wosiAns = {};   // 'p0' → 0-100; dokunulmayan madde yanıtsız sayılır
+const wosiVar = () => selectedDiag === 'Bankart Lezyonu';
+const wosiN = () => Object.keys(wosiAns).length;
+function wosiSkor(k) {
+  const v = [];
+  for (const g of WOSI) if (!k || g.k === k) g.q.forEach((_, i) => v.push(wosiAns[g.k + i]));
+  if (v.some(x => x === undefined)) return '';
+  return Math.round((100 - v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10;
+}
+function initWOSI() {
+  const c = document.getElementById('wosiContainer');
+  if (c.dataset.built) return;
+  c.dataset.built = '1';
+  let no = 0;
+  c.innerHTML = `<div class="dash-intro"><strong>WOSI</strong><br>
+      <span>Her çizgide size uyan yere dokunun veya kaydırın.</span></div>
+    ${WOSI.map(g => `<div class="dash-group"><div class="dash-group-hd"><div class="dash-group-title">${g.ad}</div></div>
+      ${g.q.map(([s, lo, hi], i) => `<div class="dash-q wosi-q" data-k="${g.k + i}">
+        <div class="dash-q-text"><span class="dash-q-num">${++no}.</span> <span>${s}</span></div>
+        <input type="range" class="wosi-sl" min="0" max="100" step="1" value="50" aria-label="${s}">
+        <div class="wosi-ends"><span>${lo}</span><b>—</b><span>${hi}</span></div></div>`).join('')}</div>`).join('')}
+    <div class="const-sub-row" id="wosiProg" style="text-align:center;padding:4px 0 14px">0 / 21</div>`;
+  const yaz = e => {
+    const r = e.target.closest('.wosi-q'); if (!r) return;
+    wosiAns[r.dataset.k] = +e.target.value;
+    r.classList.add('ok'); r.querySelector('b').textContent = e.target.value;
+    document.getElementById('wosiProg').textContent = wosiN() + ' / 21';
+  };
+  c.addEventListener('input', yaz);
+  c.addEventListener('click', e => { if (e.target.classList.contains('wosi-sl')) yaz(e); });   // tam ortaya dokunan da yanıtlamış sayılır
+}
+
 const dashAnswers = new Array(31).fill(0); // index 1-30, 0 = unanswered
 
 // Colour palette: vibrant / pastel / text on vibrant / text on pastel

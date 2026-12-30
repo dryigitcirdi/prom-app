@@ -233,6 +233,9 @@ function ensureSheet(name, headers, widths) {
     sheet.setFrozenRows(1);
     (widths || []).forEach(function (w) { sheet.setColumnWidth(w[0], w[1]); });
   }
+  // Yeni sütunlar tablonun sağ kenarını aşabilir: önce yer aç
+  const enFazla = sheet.getMaxColumns();
+  if (enFazla < headers.length) sheet.insertColumnsAfter(enFazla, headers.length - enFazla);
   // Yalnız son başlığa bakmak yetmiyordu: ortadaki bir sütun yeniden adlandırılınca
   // başlık satırı güncellenmeden kalıyordu. Tüm başlıkları karşılaştır.
   const mevcut = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
@@ -395,7 +398,10 @@ const HEADERS = [
   'Spora Dönüş', 'Aynı Spor', 'Eski Seviye', 'Dönüş Süresi (ay)', 'Dönememe Nedeni',
   'Güncelleme',   // aynı dönem yeniden gönderilince üzerine yazıldığı zaman
   'Telefon',      // ameliyat öncesi anketin başında hastadan alınır
+  // ─── Yalnız Bankart: WOSI, yüksek = iyi ───
+  'WOSI (0-100)', 'WOSI Fiziksel', 'WOSI Spor/İş', 'WOSI Yaşam', 'WOSI Duygu', 'WOSI ham',
 ];
+const TEL_COL = 30, WOSI_COL = 31;
 
 function doPost(e) {
   try {
@@ -596,6 +602,7 @@ function saveToSheet(data) {
   if (data && data.module === 'rc')   { saveRcRow(data);   return; }
   if (data && data.module === 'acl-hekim') { saveAclDoctorRow(data); return; }
   if (data && data.module === 'acl-tegner') { saveAclTegner_(data); return; }
+  if (data && data.module === 'acl-rev')    { saveAclRev_(data); return; }
   if (data && data.module === 'acl')  { saveAclRow(data);  return; }
   if (data && data.module === 'uyku') { saveUykuRow(data); return; }
   if (isTumor(data)) { saveTumorData(data); return; }
@@ -613,6 +620,9 @@ function saveToSheet(data) {
   }
 
   // Başlık satırını yaz / yeni sütun eklendiğinde mevcut sayfada tamamla
+  // Yeni açılan sayfa 26 sütunla gelir: başlıklar sığmıyorsa önce yer aç
+  const enFazla = sheet.getMaxColumns();
+  if (enFazla < HEADERS.length) sheet.insertColumnsAfter(enFazla, HEADERS.length - enFazla);
   if (sheet.getRange(1, HEADERS.length).getValue() !== HEADERS[HEADERS.length - 1]) {
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
     const hr = sheet.getRange(1, 1, 1, HEADERS.length);
@@ -677,7 +687,9 @@ function saveToSheet(data) {
     }
   }
 
-  if (data.phone) sheet.getRange(rowIdx, HEADERS.length).setNumberFormat('@').setValue(String(data.phone));
+  if (data.wosi !== undefined && data.wosi !== '')
+    sheet.getRange(rowIdx, WOSI_COL, 1, 6).setValues([[n(data.wosi), n(data.wosiP), n(data.wosiS), n(data.wosiL), n(data.wosiE), data.wosiRaw || '']]);
+  if (data.phone) sheet.getRange(rowIdx, TEL_COL).setNumberFormat('@').setValue(String(data.phone));
   // Sütun numaraları (1-based): VAS=10, Abd=11, Flex=12, ER=15, DASH=16, Constant=17, Uyku=18, PCS=19, MCS=20
   colorVAS(sheet, rowIdx, 10, data.vas);
   colorROM(sheet, rowIdx, 11, data.rom_abduction, 150, 90);
@@ -1182,8 +1194,22 @@ const ACL_HEADERS = [
   'Telefon',
   'Cerrah',      // ameliyatı yapan (anketi toplayan araştırmacıdan farklı olabilir)
   'Kaydeden',    // hekim bölümünü son kaydeden araştırmacı (giriş kodundan)
+  // ─── Revizyon (21.12.2026 sonrası) — primer vakada boş kalır ───
+  'Ameliyat Tipi',                                   // Primer / Revizyon — hekim vakayı açarken seçer
+  // hastanın beyanı
+  'Önceki ACL Ameliyatı Sayısı', 'İlk ACL Ameliyatı Yılı', 'Son ACL Ameliyatı Yılı',
+  'Önceki Ameliyat Yeri', 'Yeniden Kopma Durumu', 'Önceki Ameliyat Sonrası Spora Dönüş',
+  // hekimin girdiği
+  'Revizyon Sırası', 'Önceki Greft', 'Önceki Fiksasyon', 'Önceki Lateral Prosedür',
+  'Femoral Tünel', 'Tibial Tünel', 'Tünel Genişlemesi', 'Tibial Slope (°)',
+  'Yetmezlik Nedeni', 'Revizyon Aşaması', 'Ek Osteotomi',
 ];
 const ACL_TEL_COL = 85, ACL_CERRAH_COL = 86, ACL_KAYDEDEN_COL = 87;
+const ACL_TIP_COL = 88, ACL_REV_HASTA_COL = 89, ACL_REV_HEKIM_COL = 95;
+function aclRevHasta_(d) {
+  const n = v => (v !== undefined && v !== null && v !== '') ? Number(v) : '';
+  return [d.revN || '', n(d.revYil), n(d.revYilSon), d.revYer || '', d.revOlay || '', d.revSpor || ''];
+}
 
 // Vaka No hasta satırı yazılırken üretilir; hekim girişi bu anahtarla aynı satırı bulur.
 const ACL_VAKA_COL = 47;            // 'Vaka No' sütunu (1 tabanlı)
@@ -1263,6 +1289,7 @@ function saveAclRow(data) {
     row = sheet.getLastRow();
   }
   if (data.phone) sheet.getRange(row, ACL_TEL_COL).setNumberFormat('@').setValue(String(data.phone));
+  if (data.rev) sheet.getRange(row, ACL_REV_HASTA_COL, 1, 6).setValues([aclRevHasta_(data)]);
   colorGecenGun(sheet, row, 14, data.daysSinceInjury);
   [39, 40, 41, 42, 43].forEach(function (c) { colorKoos(sheet, row, c); });
 }
@@ -1279,6 +1306,18 @@ function saveAclTegner_(d) {
   if (i < 0) return;
   const n = x => (x === '' || x === null || x === undefined) ? '' : Number(x);
   sheet.getRange(i + 2, 37, 1, 2).setValues([[n(d.tegnerPre), n(d.tegnerNow)]]);   // 37 Tegner (öncesi), 38 Tegner (şimdi)
+}
+
+// Anketi primer olarak doldurmuş hastaya yalnız revizyon soruları soruldu
+// (form-acl.html?dx=Revizyon-ek): yalnız o altı hücre yazılır. Vaka yoksa satır AÇILMAZ.
+function saveAclRev_(d) {
+  const sheet = ensureSheet(ACL_SHEET, ACL_HEADERS, [[4, 150], [5, 150], [16, 150], [17, 180], [45, 240]]);
+  const last = sheet.getLastRow();
+  if (last < 2 || !protKey_(d.patientId)) return;
+  const v = sheet.getRange(2, 1, last - 1, ACL_HEADERS.length).getValues();
+  const i = bulSatir_(v, 2, 14, d.patientId, d.side);
+  if (i < 0) return;
+  sheet.getRange(i + 2, ACL_REV_HASTA_COL, 1, 6).setValues([aclRevHasta_(d)]);
 }
 
 // ─── Hekim girişi ────────────────────────────────────────────────────────────
@@ -1344,6 +1383,15 @@ function saveAclDoctorRow(data) {
   if ('phone' in data) sheet.getRange(row, ACL_TEL_COL).setNumberFormat('@').setValue(data.phone || '');
   if (data.surgeon !== undefined) sheet.getRange(row, ACL_CERRAH_COL).setValue(String(data.surgeon || ''));
   if (data._kaydeden) sheet.getRange(row, ACL_KAYDEDEN_COL).setValue(data._kaydeden);
+  if (data.surgType !== undefined) sheet.getRange(row, ACL_TIP_COL).setValue(String(data.surgType || ''));
+  if (data.surgType === 'Revizyon') {
+    const n = v => (v !== undefined && v !== null && v !== '') ? Number(v) : '';
+    sheet.getRange(row, ACL_REV_HEKIM_COL, 1, 11).setValues([[
+      data.revOrder || '', data.prevGraft || '', data.prevFix || '', data.prevLat || '',
+      data.femTunnel || '', data.tibTunnel || '', data.tunnelWiden || '', n(data.slope),
+      data.failCause || '', data.revStage || '', data.osteotomy || '',
+    ]]);
+  }
   return String(sheet.getRange(row, ACL_VAKA_COL).getValue() || '');
 }
 
@@ -1435,6 +1483,7 @@ function aclCaseList() {
       tamam: String(r[ACL_DOC_COL + ACL_DOC_LEN - 2] || '') === 'Evet',
       tel: String(r[ACL_TEL_COL - 1] || ''),
       cerrah: String(r[ACL_CERRAH_COL - 1] || ''),
+      tip: String(r[ACL_TIP_COL - 1] || ''),
     });
   }
   return out.reverse();   // en yeni başa
@@ -1496,7 +1545,14 @@ const RC_HEADERS = [
   'Telefon',
   'Cerrah',      // ameliyatı yapan (anketi toplayan araştırmacıdan farklı olabilir)
   'Kaydeden',    // hekim bölümünü son kaydeden araştırmacı (giriş kodundan)
+  // ─── İnstabilite (Bankart) — hastanın yanıtları ───
+  'Çıkık Sayısı', 'İlk Çıkık Yaşı', 'Son Çıkık', 'Yerine Oturma', 'Yarı Çıkık / Kayma', 'Uykuda / Günlük İşte Çıkma',
+  'Oluş Mekanizması',   // travmatik (spor / spor dışı / nöbet) mı, travmasız mı
+  // ─── İnstabilite (Bankart) — hekim ───
+  'Çıkık Sayısı (hekim)', 'İnstabilite Yönü', 'Apprehension', 'Beighton (0-9)',
+  'Labrum Lezyonu', 'Glenoid Kemik Kaybı (%)', 'Hill-Sachs', 'Track',
 ];
+const RC_INST_HASTA_COL = 91, RC_INST_HEKIM_COL = 98;
 const RC_TEL_COL = 88, RC_CERRAH_COL = 89, RC_KAYDEDEN_COL = 90;
 const RC_DOC_COL = 68;   // 'Hekim' … 'Hekim Tamamlandı'
 const RC_DOC_LEN = 20;
@@ -1566,6 +1622,11 @@ function saveRcRow(data) {
     try { aynalaUyku_(data); } catch (err) {}
   }
 
+  // Çıkık öyküsü yalnız Bankart anketinde sorulur
+  if (data.dislN !== undefined && data.dislN !== '')
+    sheet.getRange(row, RC_INST_HASTA_COL, 1, 7).setValues([[n(data.dislN), n(data.dislAge),
+      data.dislLast || '', data.dislReduce || '', data.sublux || '', data.dislEasy || '', data.instMech || '']]);
+
   // Hastanın verdiği telefon vakaya yazılır (boş gelirse hekimin girdiği kalır)
   if (data.phone) sheet.getRange(row, RC_TEL_COL).setNumberFormat('@').setValue(String(data.phone));
   colorSure(sheet, row, 16, data.durationMonths);
@@ -1626,6 +1687,13 @@ function saveRcDoctorRow(data) {
   }
   sheet.getRange(row, RC_DOC_COL, 1, RC_DOC_LEN).setValues([vals]);
   sheet.getRange(row, RC_DOC_COL + RC_DOC_LEN - 1).setBackground(data.done ? '#dcfce7' : '#fef9c3');
+  // inst işaretini yalnız yeni sürüm yollar: eski açık kalmış uygulama bu alanları silmesin
+  if (data.inst) {
+    const s = v => (v !== undefined && v !== null && v !== '') ? Number(v) : '';
+    sheet.getRange(row, RC_INST_HEKIM_COL, 1, 8).setValues([[s(data.dislDoc), data.instDir || '',
+      data.appreh || '', s(data.beighton), data.labrum || '', s(data.glenLoss), data.hillSachs || '',
+      data.hillSachs === 'Var' ? (data.track || '') : '']]);
+  }
   if ('phone' in data) sheet.getRange(row, RC_TEL_COL).setNumberFormat('@').setValue(data.phone || '');
   if (data.surgeon !== undefined) sheet.getRange(row, RC_CERRAH_COL).setValue(String(data.surgeon || ''));
   if (data._kaydeden) sheet.getRange(row, RC_KAYDEDEN_COL).setValue(data._kaydeden);

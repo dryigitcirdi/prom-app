@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="app-surum" content="2026-12-14a">
+<meta name="app-surum" content="2026-12-30a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Hekim Girişi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -378,6 +378,9 @@ header{background:rgba(245,245,243,.74);-webkit-backdrop-filter:saturate(180%) b
       <button class="chip" onclick="nPickDiag('Kalsifik Tendinit',this)">Kalsifik Tendinit</button>
       <button class="chip" onclick="nPickDiag('Bankart Lezyonu',this)">Bankart Lezyonu</button>
       <button class="chip" onclick="nPickDiag('Donuk Omuz',this)">Donuk Omuz</button></div></div>
+    <div class="f" id="nTipBox"><div class="f-t">Ameliyat</div><div class="chips" id="nTip">
+      <button class="chip on" onclick="nPickTip('Primer',this)">Primer</button>
+      <button class="chip" onclick="nPickTip('Revizyon',this)">Revizyon</button></div></div>
     <button class="save" style="width:100%" onclick="createCase()">Vakayı aç</button>
     <div class="hint">Protokol no zorunlu — yalnız isimle eşleştirme karışıklık yaratıyor.
       Hasta pre-op anketini sonradan doldurursa panelden bu vakaya bağlanır.</div>
@@ -636,7 +639,7 @@ function renderList() {
         <div class="case-name">${esc(c.ad) || 'İsimsiz'}</div>${pillOf(c)}
       </div>
       <div class="case-meta">
-        ${[c.yas && c.yas + ' yaş', c.taraf && esc(c.taraf) + (brk === 'rc' ? ' omuz' : ' diz'), esc(c.spor)].filter(Boolean).join(' · ') || '—'}
+        ${[c.tip === 'Revizyon' && '<b>Revizyon</b>', c.yas && c.yas + ' yaş', c.taraf && esc(c.taraf) + (brk === 'rc' ? ' omuz' : ' diz'), esc(c.spor)].filter(Boolean).join(' · ') || '—'}
         ${c.gun !== null && c.gun !== undefined ? `<br>Yaralanma <b>${c.yaralanma}</b> · ${c.gun} gün önce` : ''}
         ${c.amelTarih ? `<br>Ameliyat <b>${c.amelTarih}</b>` : ''}${c.cerrah ? ` · ${esc(c.cerrah)}` : ''}
       </div>
@@ -660,7 +663,24 @@ function showList() {
 
 // ─── form tanımı ───
 const VAR = v => v === 'Var' || v === 'Yırtık var';
+const REVZ = a => a.surgType === 'Revizyon';
 const ACL_FORM = [
+  { sec: 'Ameliyat tipi', f: [
+    { k:'surgType', t:'Ameliyat', opts:['Primer','Revizyon'] },
+  ]},
+  { sec: 'Revizyon — önceki ameliyat', when:REVZ, f: [
+    { k:'revOrder',  t:'Revizyon sırası', opts:['1. revizyon','2. revizyon','3+ revizyon'] },
+    { k:'prevGraft', t:'Önceki greft', opts:['Hamstring (ST/G)','BTB','Kuadriseps tendonu','Allogreft','Sentetik','Bilinmiyor'] },
+    { k:'prevFix',   t:'Önceki fiksasyon', opts:['Askı sistemi','İnterferans vida','Karma','Bilinmiyor'] },
+    { k:'prevLat',   t:'Önceki ek lateral prosedür', opts:['Yok','LET','ALL rekonstrüksiyonu','Bilinmiyor'] },
+    { k:'femTunnel', t:'Femoral tünel', opts:['Uygun','Vertikal / yüksek','Anterior','Posterior duvar hasarı','Bilinmiyor'] },
+    { k:'tibTunnel', t:'Tibial tünel', opts:['Uygun','Anterior','Posterior','Medial / lateral','Bilinmiyor'] },
+    { k:'tunnelWiden', t:'Tünel genişlemesi', opts:['Yok','<12 mm','12–15 mm','>15 mm'] },
+    { k:'slope',     t:'Posterior tibial slope', type:'num', unit:'°', ph:'örn. 10' },
+    { k:'failCause', t:'Yetmezlik nedeni', multi:true,
+      opts:['Travmatik yeniden yırtık','Tünel pozisyonu (teknik)','Greft entegrasyonu (biyolojik)',
+            'Atlanmış eşlik eden instabilite','Bilinmiyor'] },
+  ]},
   { sec: 'Muayene', f: [
     { k:'extDeficit', t:'Ekstansiyon defisiti', opts:['Yok','<5°','5–10°','>10°'] },
     { k:'flexion',    t:'Fleksiyon', type:'num', unit:'°', ph:'örn. 125' },
@@ -694,6 +714,8 @@ const ACL_FORM = [
     { k:'lmProc', t:'Lateral menisküs girişimi', opts:['Yok','Tamir','Parsiyel menisektomi','Kök tamiri'] },
     { k:'ramp', t:'Ramp tamiri', opts:['Hayır','Evet'] },
     { k:'lateralProc', t:'Ek lateral prosedür', opts:['Yok','LET','ALL rekonstrüksiyonu'] },
+    { k:'revStage', t:'Revizyon aşaması', when:REVZ, opts:['Tek aşamalı','İki aşamalı (önce tünel greftleme)'] },
+    { k:'osteotomy', t:'Ek osteotomi', when:REVZ, opts:['Yok','Slope düzeltici (anterior kapanan kama)','HTO (varus düzeltme)'] },
     { k:'cartProc', t:'Kıkırdak girişimi', opts:['Yok','Debridman','Mikrokırık','Diğer'] },
     { k:'opNote', t:'İntra-op not', type:'text' },
     { k:'complication', t:'Komplikasyon', type:'text', ph:'yoksa boş bırakın' },
@@ -772,24 +794,41 @@ const ACL_COL = {
   mrNote:'MR Not', surgDate:'Ameliyat Tarihi', graft:'Greft', graftDia:'Greft Çapı (mm)',
   mmProc:'MM Girişim', lmProc:'LM Girişim', ramp:'Ramp Tamiri', lateralProc:'Ek Lateral Prosedür',
   cartProc:'Kıkırdak Girişimi', opNote:'İntra-op Not', complication:'Komplikasyon',
+  surgType:'Ameliyat Tipi', revOrder:'Revizyon Sırası', prevGraft:'Önceki Greft', prevFix:'Önceki Fiksasyon',
+  prevLat:'Önceki Lateral Prosedür', femTunnel:'Femoral Tünel', tibTunnel:'Tibial Tünel',
+  tunnelWiden:'Tünel Genişlemesi', slope:'Tibial Slope (°)', failCause:'Yetmezlik Nedeni',
+  revStage:'Revizyon Aşaması', osteotomy:'Ek Osteotomi',
 };
 
 /* ═══ Omuz — hekim bölümü ═══════════════════════════════════════════════
    Akış hekimle başlar: vakayı açar, TANIYI KOYAR, muayene/MR/ameliyat
    alanlarını doldurur; sonra hastaya o vakanın QR'ı okutulur.             */
+const bnk = a => a.diag === 'Bankart Lezyonu';
+const mns = a => !bnk(a);                                       // manşet alanları Bankart'ta gizli
+const yirtik = a => mns(a) && a.tearType && a.tearType !== 'Yırtık yok';
 const RC_FORM = [
   { sec:'Tanı', f:[
     { k:'diag', t:'Tanı', opts:['Rotator Manşet','Kalsifik Tendinit','Bankart Lezyonu','Donuk Omuz','Diğer'] },
   ]},
-  { sec:'MR', f:[
+  { sec:'İnstabilite', when:bnk, f:[
+    { k:'dislDoc', t:'Çıkık sayısı', type:'num', unit:'kez' },
+    { k:'instDir', t:'Yön', opts:['Anterior','Posterior','Çok yönlü'] },
+    { k:'appreh', t:'Apprehension', opts:['Negatif','Pozitif'] },
+    { k:'beighton', t:'Beighton (hiperlaksite)', type:'num', unit:'/ 9' },
+  ]},
+  { sec:'MR / BT', when:bnk, f:[
+    { k:'labrum', t:'Lezyon', multi:true, opts:['Bankart','Kemik Bankart','ALPSA','Perthes','GLAD','HAGL','SLAP'] },
+    { k:'glenLoss', t:'Glenoid kemik kaybı', type:'num', unit:'%' },
+    { k:'hillSachs', t:'Hill-Sachs', opts:['Yok','Var'] },
+    { k:'track', t:'Glenoid track', opts:['On-track','Off-track'], when:a => a.hillSachs === 'Var' },
+    { k:'mrNote', t:'MR notu', type:'text' },
+  ]},
+  { sec:'MR', when:mns, f:[
     { k:'tearType', t:'Yırtık tipi', opts:['Yırtık yok','Parsiyel — artiküler','Parsiyel — bursal','Tam kat','Masif'] },
     { k:'tendons', t:'Tutulan tendonlar', multi:true,
-      opts:['Supraspinatus','İnfraspinatus','Subskapularis','Teres minor'],
-      when:a => a.tearType && a.tearType !== 'Yırtık yok' },
-    { k:'tearSize', t:'Yırtık boyutu (AP)', type:'num', unit:'mm',
-      when:a => a.tearType && a.tearType !== 'Yırtık yok' },
-    { k:'patte', t:'Retraksiyon (Patte)', opts:['1','2','3'],
-      when:a => a.tearType && a.tearType !== 'Yırtık yok' },
+      opts:['Supraspinatus','İnfraspinatus','Subskapularis','Teres minor'], when:yirtik },
+    { k:'tearSize', t:'Yırtık boyutu (AP)', type:'num', unit:'mm', when:yirtik },
+    { k:'patte', t:'Retraksiyon (Patte)', opts:['1','2','3'], when:yirtik },
     { k:'goutallier', t:'Goutallier (yağlı dejenerasyon)', opts:['0','1','2','3','4'] },
     { k:'acromion', t:'Akromion tipi', opts:['I — düz','II — eğri','III — çengel'] },
     { k:'biceps', t:'Biseps', opts:['Normal','Tendinit','Subluksasyon','Yırtık / rüptür'] },
@@ -798,12 +837,15 @@ const RC_FORM = [
   ]},
   { sec:'Ameliyat', f:[
     { k:'surgDate', t:'Ameliyat tarihi', type:'date' },
-    { k:'technique', t:'Teknik', opts:['Tek sıra','Çift sıra','Köprüleme','Parsiyel tamir','Debridman'] },
+    { k:'technique', t:'Teknik', when:mns, opts:['Tek sıra','Çift sıra','Köprüleme','Parsiyel tamir','Debridman'] },
+    { k:'technique', t:'Teknik', when:bnk, opts:['Artroskopik Bankart tamiri','Açık Bankart tamiri','Latarjet','Kemik blok (greft)'] },
     { k:'anchors', t:'Ankraj sayısı', type:'num' },
-    { k:'extraProc', t:'Ek işlem', multi:true,
+    { k:'extraProc', t:'Ek işlem', multi:true, when:mns,
       opts:['Yok','Akromioplasti','Biseps tenotomi','Biseps tenodezi','AC rezeksiyonu',
             'Korakoplasti','Kapsüler gevşetme'] },
-    { k:'repairGrade', t:'Tamir derecesi', opts:['Tam tamir','Parsiyel tamir','Tamir edilemedi'] },
+    { k:'extraProc', t:'Ek işlem', multi:true, when:bnk,
+      opts:['Yok','Remplissage','Kapsüler plikasyon','SLAP tamiri','Rotator interval kapama','Biseps tenodezi'] },
+    { k:'repairGrade', t:'Tamir derecesi', when:mns, opts:['Tam tamir','Parsiyel tamir','Tamir edilemedi'] },
     { k:'opNote', t:'İntra-op not', type:'text' },
     { k:'complication', t:'Komplikasyon', type:'text', ph:'yoksa boş bırakın' },
   ]},
@@ -815,6 +857,8 @@ const RC_COL = {
   mrNote:'MR Not', surgDate:'Ameliyat Tarihi', technique:'Teknik', anchors:'Ankraj Sayısı',
   extraProc:'Ek İşlem', repairGrade:'Tamir Derecesi', opNote:'İntra-op Not',
   complication:'Komplikasyon',
+  dislDoc:'Çıkık Sayısı (hekim)', instDir:'İnstabilite Yönü', appreh:'Apprehension', beighton:'Beighton (0-9)',
+  labrum:'Labrum Lezyonu', glenLoss:'Glenoid Kemik Kaybı (%)', hillSachs:'Hill-Sachs', track:'Track',
 };
 
 const BASE = location.href.split(/[?#]/)[0].replace(/[^\/]*$/, '');
@@ -827,6 +871,7 @@ const BR = {
     ozet:[['Ad / protokol',['Ad Soyad','Hasta ID']],['Yaş / cinsiyet',['Yaş','Cinsiyet']],
           ['Taraf',['Taraf']],['Şikâyet süresi',['Şikâyet Süresi (ay)']],
           ['Başlangıç',['Başlangıç']],['Enjeksiyon',['Enjeksiyon Sayısı','Son Enjeksiyon']],
+          ['Çıkık sayısı',['Çıkık Sayısı']],['İlk çıkık yaşı',['İlk Çıkık Yaşı']],['Son çıkık',['Son Çıkık']],['Oluş mekanizması',['Oluş Mekanizması']],
           ['ASES / WORC',['ASES','WORC']],['Beklenti',['Beklenti']]],
     doluAlan:'ASES Ağrı (0-10)',
   },
@@ -838,7 +883,11 @@ const BR = {
     ozet:[['Ad / hasta no',['Ad Soyad','Hasta ID']],['Yaş / cinsiyet',['Yaş','Cinsiyet']],
           ['Taraf',['Taraf']],['Yaralanma',['Yaralanma Tarihi','Geçen Gün']],
           ['Mekanizma',['Mekanizma']],['Spor / zemin',['Spor','Zemin']],
-          ['Tegner',['Tegner (öncesi)','Tegner (şimdi)']],['KOOS Spor / Marx',['KOOS Spor','Marx']]],
+          ['Tegner',['Tegner (öncesi)','Tegner (şimdi)']],['KOOS Spor / Marx',['KOOS Spor','Marx']],
+          ['Ameliyat',['Ameliyat Tipi']],
+          ['Önceki ameliyat',['Önceki ACL Ameliyatı Sayısı','İlk ACL Ameliyatı Yılı','Son ACL Ameliyatı Yılı']],
+          ['Önceki ameliyat yeri',['Önceki Ameliyat Yeri']],['Yeniden kopma',['Yeniden Kopma Durumu']],
+          ['Önceki ameliyat sonrası spor',['Önceki Ameliyat Sonrası Spora Dönüş']]],
     doluAlan:'KOOS Belirti',
   },
 };
@@ -928,13 +977,20 @@ function anketUrl(d) {
   const p = qrDonem === 'preop'
     // Taraf linkte gider: hekim zaten seçti, hasta farklı yanıtlayıp
     // ikinci satır açmasın.
-    ? new URLSearchParams({ id: prot, name: ad, side: taraf, src })
+    ? new URLSearchParams({ id: prot, name: ad, side: taraf, src, dx: brk === 'acl' ? aclDx(d) : (d['Tanı'] || '') })
     : new URLSearchParams({ id: prot, name: ad, leg: taraf.toLocaleLowerCase('tr'),
                             fu: qrDonem, procedure: d['Tanı'] || '' });
   if (qrLang === 'en') p.set('lang', 'en');
   const t4 = telNormal(A.phone || d['Telefon'] || '').slice(-4);   // anket "numaranız bu mu?" diye sorar
   if (t4) p.set('t4', t4);
   return (qrDonem === 'preop' ? B().anket : BASE + 'form.html') + '?' + p.toString();
+}
+// ACL revizyonu: anket önceki ameliyat sorularını eklesin. Hasta anketi primer olarak
+// zaten doldurduysa yalnız revizyon soruları sorulur (diğer yanıtları ezilmesin).
+function aclDx(d) {
+  if ((A.surgType || d['Ameliyat Tipi']) !== 'Revizyon') return '';
+  const doldu = d['KOOS Belirti'] !== '' && d['KOOS Belirti'] != null;
+  return doldu && !d['Yeniden Kopma Durumu'] ? 'Revizyon-ek' : 'Revizyon';
 }
 function qrSec(k) { qrDonem = k; renderSummary(detay || {}); }
 // Yabancı hasta için anketin İngilizcesi aynı dosyadan açılır
@@ -953,6 +1009,8 @@ function qrKutu(d) {
       `<button class="qr-d${k === qrLang ? ' on' : ''}" onclick="qrDil('${k}')">${ad}</button>`).join('')}</div>
     <canvas id="qrC"></canvas>
     <div class="qr-c">Kamerayla okutsun — yanıtlar bu hastaya bağlanır.</div>
+    ${brk === 'acl' && aclDx(d) === 'Revizyon-ek' ? '<div class="qr-c" style="color:#1d4ed8">Hasta anketi primer olarak doldurmuş — bu link yalnız önceki ameliyat sorularını sorar.</div>'
+      : brk === 'acl' && aclDx(d) === 'Revizyon' ? '<div class="qr-c" style="color:#1d4ed8">Revizyon — anket önceki ameliyat sorularını da içerir.</div>' : ''}
     <div class="qr-act">
       <button class="qr-b wa" onclick="waGonder(this)">
         ${d['Telefon'] ? 'WhatsApp · ' + esc(d['Telefon']) : 'WhatsApp'}</button>
@@ -1010,7 +1068,7 @@ async function waGonder(btn) {
   try {
     const j = await api({ action: 'newlink', module: brk,
       name: d['Ad Soyad'] || '', pid: d['Hasta ID'] || '', leg: d['Taraf'] || '',
-      fu: qrDonem, procedure: d['Tanı'] || '', lang: qrLang,
+      fu: qrDonem, procedure: brk === 'acl' ? aclDx(d) : (d['Tanı'] || ''), lang: qrLang,
       tel4: telNormal(A.phone || d['Telefon'] || '').slice(-4) });
     if (j && j.code) url = KISA + '?k=' + j.code;
   } catch (e) { /* kısaltma olmazsa tam link gider */ }
@@ -1021,7 +1079,7 @@ async function waGonder(btn) {
   const donem = (DONEM_ADI[qrDonem] || DONEM_ADI.preop)[en ? 1 : 0];
   const msg = en
     ? `Hello ${ad},\n\nPlease complete this short questionnaire for your ${donem}. It takes a few minutes and your answers go straight to your doctor.\n\n${url}\n\nThank you.`
-    : `Merhaba ${ad},\n\nOmzunuzun ${donem} için lütfen aşağıdaki kısa anketi doldurur musunuz? Birkaç dakika sürüyor, yanıtlarınız doğrudan doktorunuza ulaşıyor.\n\n${url}\n\nTeşekkürler.`;
+    : `Merhaba ${ad},\n\n${brk === 'acl' ? 'Dizinizin' : 'Omzunuzun'} ${donem} için lütfen aşağıdaki kısa anketi doldurur musunuz? Birkaç dakika sürüyor, yanıtlarınız doğrudan doktorunuza ulaşıyor.\n\n${url}\n\nTeşekkürler.`;
   const tel = telNormal(d['Telefon']);
   waAc(tel, msg);
 }
@@ -1105,16 +1163,21 @@ async function saveHasta() {
 }
 
 // ─── hasta anketi olmayan vaka ───────────────────────────────────────────────
-let nSide = '', nDiag = '';
+let nSide = '', nDiag = '', nTip = 'Primer';
 function toggleNew() {
   const b = el('newBox');
   b.hidden = !b.hidden;
   el('nDiagBox').style.display = brk === 'rc' ? '' : 'none';   // tanı yalnız omuzda
+  el('nTipBox').style.display = brk === 'acl' ? '' : 'none';   // primer / revizyon yalnız ACL'de
   if (!b.hidden) el('nProt').focus();
 }
 function nPickDiag(v, btn) {
   nDiag = nDiag === v ? '' : v;
   [...el('nDiag').children].forEach(c => c.classList.toggle('on', c === btn && nDiag === v));
+}
+function nPickTip(v, btn) {
+  nTip = v;   // biri hep seçili: boş bırakmak "primer" demek olur, açık seçilsin
+  [...el('nTip').children].forEach(c => c.classList.toggle('on', c === btn));
 }
 function nPick(v, btn) {
   nSide = nSide === v ? '' : v;
@@ -1140,6 +1203,12 @@ async function createCase() {
       el('newBox').hidden = true; openCase(onceki.vaka); return;
     }
     yeniVaka = true;
+    // Aynı dizde yeni ACL ameliyatı tanım gereği revizyondur
+    if (brk === 'acl' && nTip !== 'Revizyon') {
+      nTip = 'Revizyon';
+      [...el('nTip').children].forEach(c => c.classList.toggle('on', c.textContent === 'Revizyon'));
+      toast('Aynı diz: vaka Revizyon olarak açılıyor');
+    }
   }
   // Vaka No'yu istemci üretir: ağ tekrarında aynı satır güncellenir, yenisi açılmaz
   const vaka = B().vakaOn + '-' + Array.from({ length: 8 },
@@ -1147,10 +1216,12 @@ async function createCase() {
   try {
     const j = await api({ action: B().act.doc,
       data: JSON.stringify({ vaka, name: ad, patientId: prot, side: nSide, yeniVaka,
-                             diag: nDiag, phone: tel, doctor, done: false }) });
+                             diag: nDiag, phone: tel, doctor, done: false,
+                             ...(brk === 'acl' ? { surgType: nTip } : {}) }) });
     if (!j || j.status !== 'ok') throw new Error('olmadı');
     el('nName').value = ''; el('nProt').value = ''; el('nTel').value = '';
     nSide = ''; nDiag = ''; el('newBox').hidden = true;
+    nTip = 'Primer'; [...el('nTip').children].forEach(c => c.classList.toggle('on', c.textContent === 'Primer'));
     await loadCases();
     // Sunucu hastanın önceden doldurduğu satıra bağlamış olabilir — onun numarasıyla aç
     const acilan = j.vaka || vaka;
@@ -1200,7 +1271,7 @@ function renderFields() {
              value="${esc(A.phone || '')}" oninput="A.phone=this.value"></div>
     <div class="hint">Vakayı istediğiniz zaman yeniden açıp tamamlayabilirsiniz —
       ameliyat tarihi, teknik, ankraj sayısı ve tamir derecesi genellikle sonradan girilir.</div></div>`;
-  el('fields').innerHTML = hekim + B().form.map(s =>
+  el('fields').innerHTML = hekim + B().form.filter(s => !s.when || s.when(A)).map(s =>
     `<div class="sec"><div class="sec-h">${s.sec}</div>` +
     s.f.filter(f => !f.when || f.when(A)).map(f => fldHtml(f, A, 'setV', 'pick')).join('') +
     `</div>`).join('');
@@ -1228,12 +1299,17 @@ async function save() {
   if (!cur) return;
   const b = el('saveBtn');
   b.disabled = true; b.textContent = 'Kaydediliyor…';
-  const payload = Object.assign({}, A, { vaka: cur.vaka, name: cur.ad, done: done });
+  const payload = Object.assign({}, A, { vaka: cur.vaka, name: cur.ad, done: done, inst: 1 });
   try {
     const j = await api({ action: B().act.doc, data: JSON.stringify(payload) });
     if (!j || j.status !== 'ok') throw new Error(j && j.message || 'kayıt olmadı');
     const c = cases.find(x => x.vaka === cur.vaka);
     if (c) { c.tamam = done; c.hekim = A.doctor || ''; c.amelTarih = A.surgDate || c.amelTarih; }
+    // Tanı değiştiyse QR ve link yeni tanıyı taşısın (anketin soruları tanıya göre)
+    if (detay && brk === 'rc' && (detay['Tanı'] || '') !== (A.diag || '')) { detay['Tanı'] = A.diag || ''; renderSummary(detay); }
+    if (detay && brk === 'acl' && (detay['Ameliyat Tipi'] || '') !== (A.surgType || '')) {
+      detay['Ameliyat Tipi'] = A.surgType || ''; if (c) c.tip = A.surgType || ''; renderSummary(detay);
+    }
     toast(done ? 'Kaydedildi · tamamlandı' : 'Kaydedildi · yarım bırakıldı');
     b.disabled = false; b.textContent = 'Kaydet';
     if (done) setTimeout(showList, 700);

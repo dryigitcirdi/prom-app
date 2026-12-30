@@ -1747,6 +1747,7 @@ function loadData(attempt) {
         sf12_pcs:   r[18] !== undefined && r[18] !== '' ? Number(r[18]) : null,
         sf12_mcs:   r[19] !== undefined && r[19] !== '' ? Number(r[19]) : null,
         followup:   r[20] !== undefined ? String(r[20] || '') : '',
+        wosi:       r[30] !== undefined && r[30] !== '' ? Number(r[30]) : null,
       }));
       // Tümör ve kalça kartlarını da tablodan besle
       try { hydrateTumor(d.tumorRows, d.tumorEventRows); } catch (e) { console.warn('tümör yükleme:', e); }
@@ -2125,7 +2126,7 @@ function renderMatrix(rows) {
     const more = list.length > 1 ? `<span class="matrix-count">×${list.length}</span>` : '';
     return `<div class="matrix-cell">
       VAS ${r.vas ?? '—'} · DASH ${r.dash ?? '—'} · Constant ${r.constant ?? '—'}${more}<br>
-      Uyku ${r.sleep ?? '—'} · PCS ${r.sf12_pcs ?? '—'} · MCS ${r.sf12_mcs ?? '—'}
+      Uyku ${r.sleep ?? '—'} · PCS ${r.sf12_pcs ?? '—'} · MCS ${r.sf12_mcs ?? '—'}${r.wosi != null ? `<br>WOSI <b>${r.wosi}</b>` : ''}
     </div>`;
   };
 
@@ -4307,6 +4308,11 @@ function hydrateAcl(rows) {
     tegnerOnce: num(r[36]), tegnerSimdi: num(r[37]),
     koosS: num(r[38]), koosP: num(r[39]), koosA: num(r[40]), koosSP: num(r[41]), koosQ: num(r[42]),
     marx: num(r[43]),
+    tip: txt(r[87]), revN: txt(r[88]), revYil: num(r[89]), revYilSon: num(r[90]), revYer: txt(r[91]),
+    revOlay: txt(r[92]), revSpor: txt(r[93]),
+    revSira: txt(r[94]), oncGreft: txt(r[95]), oncFiks: txt(r[96]), oncLat: txt(r[97]),
+    femTunel: txt(r[98]), tibTunel: txt(r[99]), tunelGen: txt(r[100]), slope: num(r[101]),
+    yetmezlik: txt(r[102]), revAsama: txt(r[103]), osteotomi: txt(r[104]),
   }));
 }
 
@@ -4476,6 +4482,7 @@ function showAclDetail(i) {
     <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
       <div style="font-size:21px;font-weight:800;letter-spacing:-.02em;">${r.ad || 'İsimsiz'}</div>
       <span class="badge badge-blue">${r.taraf || '—'} diz</span>
+      ${r.tip === 'Revizyon' ? '<span class="badge badge-blue" style="background:#fef3c7;color:#92400e;">Revizyon</span>' : ''}
       <span style="font-size:12px;color:var(--muted);">${r.id || ''}${r.kaynak ? ' · ' + r.kaynak : ''}</span>
       <button class="btn btn-ghost btn-sm" style="margin-left:auto;"
               onclick="aclSel=null;document.getElementById('aclDetailCard').style.display='none';">Kapat</button>
@@ -4495,6 +4502,21 @@ function showAclDetail(i) {
       ${sat('Maruziyet', r.kez ? `haftada ${r.kez} kez × ${r.dk} dk · yılda ${r.ay} ay · ${r.yil} yıldır` : '')}
       ${sat('Haftalık / toplam saat', (r.haftalik ?? '—') + ' sa / ' + (r.toplam ?? '—') + ' sa')}
     </div>
+    ${r.tip === 'Revizyon' ? `<div class="bar-head" style="margin-top:22px;">Revizyon — önceki ameliyat</div>
+    <div class="det-grid">
+      ${sat('Önceki ACL ameliyatı', [r.revN && r.revN + ' kez', r.revYil && 'ilk ' + r.revYil, r.revYilSon && 'son ' + r.revYilSon].filter(Boolean).join(' · '))}
+      ${sat('Önceki ameliyat yeri', r.revYer)}
+      ${sat('Yeniden kopma', r.revOlay)}
+      ${sat('Önceki ameliyat sonrası spor', r.revSpor)}
+      ${sat('Revizyon sırası', r.revSira)}
+      ${sat('Önceki greft / fiksasyon', [r.oncGreft, r.oncFiks].filter(Boolean).join(' · '))}
+      ${sat('Önceki lateral prosedür', r.oncLat)}
+      ${sat('Femoral / tibial tünel', [r.femTunel, r.tibTunel].filter(Boolean).join(' · '))}
+      ${sat('Tünel genişlemesi', r.tunelGen)}
+      ${sat('Posterior tibial slope', r.slope !== null ? r.slope + '°' : '')}
+      ${sat('Yetmezlik nedeni', r.yetmezlik)}
+      ${sat('Aşama / osteotomi', [r.revAsama, r.osteotomi].filter(Boolean).join(' · '))}
+    </div>` : ''}
     <div class="bar-head" style="margin-top:22px;">Akut bulgular</div>
     <div class="det-grid">
       ${sat('"Pop" sesi / hissi', r.pop)}
@@ -4611,6 +4633,10 @@ function hydrateRc(rows) {
     amelTarih: isoDay(r[79]), teknik: txt(r[80]), ankraj: num(r[81]),
     ekIslem: txt(r[82]), tamir: txt(r[83]), komplikasyon: txt(r[85]),
     tamamlandi: txt(r[86]) === 'Evet',
+    cikik: num(r[90]), ilkCikik: num(r[91]), sonCikik: txt(r[92]), yerine: txt(r[93]), kayma: txt(r[94]), kolayCikma: txt(r[95]),
+    mekanizma: txt(r[96]),
+    cikikHekim: num(r[97]), yon: txt(r[98]), appreh: txt(r[99]), beighton: num(r[100]),
+    labrumL: txt(r[101]), glenKayip: num(r[102]), hillSachs: txt(r[103]), track: txt(r[104]),
   }));
 }
 
@@ -4732,6 +4758,15 @@ function showRcDetail(i) {
       ${sat('Ankraj', r.ankraj)} ${sat('Ek işlem', r.ekIslem)} ${sat('Tamir derecesi', r.tamir)}
       ${sat('Komplikasyon', r.komplikasyon)}
     </div>
+    ${r.tani === 'Bankart Lezyonu' ? `<div class="bar-head" style="margin-top:22px;">İnstabilite</div>
+    <div class="det-grid">
+      ${sat('Çıkık sayısı (hasta)', r.cikik === null ? '' : String(r.cikik))} ${sat('Çıkık sayısı (hekim)', r.cikikHekim === null ? '' : String(r.cikikHekim))}
+      ${sat('Oluş mekanizması', r.mekanizma)} ${sat('İlk çıkık yaşı', r.ilkCikik)} ${sat('Son çıkık', r.sonCikik)} ${sat('Yerine oturma', r.yerine)}
+      ${sat('Yarı çıkık / kayma', r.kayma)} ${sat('Uykuda / günlük işte çıkma', r.kolayCikma)}
+      ${sat('Yön', r.yon)} ${sat('Apprehension', r.appreh)} ${sat('Beighton', r.beighton === null ? '' : r.beighton + ' / 9')}
+      ${sat('Lezyon', r.labrumL)} ${sat('Glenoid kemik kaybı', r.glenKayip === null ? '' : '%' + r.glenKayip)}
+      ${sat('Hill-Sachs', [r.hillSachs, r.track].filter(Boolean).join(' · '))}
+    </div>` : ''}
     <div class="bar-head" style="margin-top:22px;">Hasta</div>
     <div class="det-grid">
       ${sat('Yaş / cinsiyet', [r.yas, r.cinsiyet].filter(Boolean).join(' · '))}
