@@ -874,7 +874,8 @@ function getSheetData() {
   return ContentService
     .createTextOutput(JSON.stringify({ rows: rows, hipRows: hipRows, hipOpRows: hipOpRows,
                                        tumorRows: tumorRows, tumorEventRows: tumorEventRows,
-                                       uykuRows: uykuRows, aclRows: aclRows, rcRows: rcRows }))
+                                       uykuRows: uykuRows, aclRows: aclRows, rcRows: rcRows,
+                                       sorumlular: sorumluHaritasi_() }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -1016,6 +1017,23 @@ function kimlik_(e) {
   }
   return null;
 }
+// Primer takip eden uzman: ameliyatı yapan cerraha göre belirlenir (kullanıcı kararı 30.12.2026).
+// Ana araştırmacının cerrahları burada; uydu araştırmacılarınki Araştırmacılar sayfasının
+// Cerrahlar sütunundan (ör. Dr. Barış Kocaoğlu → Dr. Özer). Kodlar panele GİTMEZ.
+const ANA_SORUMLU = { ad: 'Dr. Yiğit Cırdı', cerrahlar: ['Dr. Umut Akgün', 'Dr. Yiğit Cırdı'] };
+function sorumluHaritasi_() {
+  const out = [ANA_SORUMLU];
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ARS_SHEET);
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 2, sh.getLastRow() - 1, 4).getValues().forEach(function (r) {   // B Ad … E Aktif
+    const ad = String(r[0] || '').trim();
+    const cer = String(r[1] || '').split(/[,;]/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (!ad || !cer.length || /^hay/i.test(String(r[3] || '').trim())) return;
+    out.push({ ad: ad, cerrahlar: cer });
+  });
+  return out;
+}
+
 // Cerrah alanına öneri: sayfadaki bütün araştırmacıların cerrah listeleri
 function cerrahOneri_() {
   // Araştırmacılar sayfasındaki cerrahlar + kayıtlarda daha önce girilmiş tüm cerrahlar.
