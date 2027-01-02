@@ -610,6 +610,7 @@ function saveToSheet(data) {
   if (data && data.module === 'acl-hekim') { saveAclDoctorRow(data); return; }
   if (data && data.module === 'acl-tegner') { saveAclTegner_(data); return; }
   if (data && data.module === 'acl-rev')    { saveAclRev_(data); return; }
+  if (data && data.module === 'acl-fu')     { saveAclFu_(data); return; }
   if (data && data.module === 'acl')  { saveAclRow(data);  return; }
   if (data && data.module === 'uyku') { saveUykuRow(data); return; }
   if (isTumor(data)) { saveTumorData(data); return; }
@@ -877,11 +878,12 @@ function getSheetData() {
   const uykuRows = dumpSheet(UYKU_SHEET, UYKU_HEADERS);
   const aclRows = dumpSheet(ACL_SHEET, ACL_HEADERS);
   const rcRows  = dumpSheet(RC_SHEET,  RC_HEADERS);
+  const aclFuRows = dumpSheet(ACL_FU_SHEET, ACL_FU_HEADERS);
 
   return ContentService
     .createTextOutput(JSON.stringify({ rows: rows, hipRows: hipRows, hipOpRows: hipOpRows,
                                        tumorRows: tumorRows, tumorEventRows: tumorEventRows,
-                                       uykuRows: uykuRows, aclRows: aclRows, rcRows: rcRows,
+                                       uykuRows: uykuRows, aclRows: aclRows, rcRows: rcRows, aclFuRows: aclFuRows,
                                        sorumlular: sorumluHaritasi_() }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -1046,7 +1048,7 @@ function sorumluHaritasi_() {
 // önceki kaçırılmış sayılır. Primer takip: cerraha göre, yoksa kaydeden/hekime göre.
 const TAKIP_PLAN = {
   omuz:  [['6. Hafta', 42, '6w'], ['6. Ay', 180, '6m']],
-  acl:   [['6. Ay', 180, ''], ['1. Yıl', 365, ''], ['2. Yıl', 730, '']],
+  acl:   [['6. Ay', 180, '6m'], ['1. Yıl', 365, '1y'], ['2. Yıl', 730, '2y']],
   kalca: [['3. Ay', 90, '3m'], ['6. Ay', 180, '6m'], ['12. Ay', 365, '12m']],
 };
 function takipListesi_(kim) {
@@ -1110,11 +1112,16 @@ function takipListesi_(kim) {
     });
     Object.keys(om).forEach(function (k) { L.push(om[k]); });
   }
+  const aclDone = {};
+  if (mod('acl')) rows(ACL_FU_SHEET).forEach(function (r) {
+    const k = pk(r[2]); if (!k) return;
+    (aclDone[k] = aclDone[k] || {})[S(r[7])] = 1;
+  });
   if (mod('acl')) rows(ACL_SHEET).forEach(function (r) {
     if (!S(r[2]) && !S(r[3])) return;
-    L.push({ modul: 'acl', ad: S(r[3]), id: S(r[2]), taraf: S(r[14]),
+    L.push({ modul: 'acl', done: aclDone[pk(r[2])] || {}, ad: S(r[3]), id: S(r[2]), taraf: S(r[14]),
       tani: S(r[87]) === 'Revizyon' ? 'ACL revizyonu' : 'ACL rekonstrüksiyonu', amel: gun(r[70]), hekim: S(r[47]),
-      tel: S(r[ACL_TEL_COL - 1]), cerrah: S(r[ACL_CERRAH_COL - 1]), kaydeden: S(r[ACL_KAYDEDEN_COL - 1]), done: {} });
+      tel: S(r[ACL_TEL_COL - 1]), cerrah: S(r[ACL_CERRAH_COL - 1]), kaydeden: S(r[ACL_KAYDEDEN_COL - 1]) });
   });
   if (mod('kalca')) {
     const hk = {};
@@ -1467,6 +1474,46 @@ function saveAclTegner_(d) {
 
 // Anketi primer olarak doldurmuş hastaya yalnız revizyon soruları soruldu
 // (form-acl.html?dx=Revizyon-ek): yalnız o altı hücre yazılır. Vaka yoksa satır AÇILMAZ.
+// ─── ACL takip anketi (6. ay / 1. yıl / 2. yıl) ─────────────────────────────
+// KOOS + Tegner + Marx + IKDC + SF-12 + ACL-RSI (kısa) + spora dönüş / yeniden yaralanma.
+// Aynı hasta + aynı dönem yeniden doldurursa satır güncellenir (çift kayıt açılmaz).
+const ACL_FU_SHEET = 'PROM_ACL_Takip';
+const ACL_FU_HEADERS = ['Zaman Damgası', 'Tarih', 'Hasta ID', 'Ad Soyad', 'Taraf', 'Ameliyat Tarihi', 'Post-op Gün', 'Takip',
+  'Spora Dönüş', 'Dönüş (ay)', 'Dönmeme Nedeni', 'Greft Kopması', 'Boşalma', 'Yeniden Ameliyat', 'Yeniden Ameliyat Türü', 'Karşı Diz ÖÇB',
+  'Tegner Şimdi', 'KOOS Belirti', 'KOOS Ağrı', 'KOOS Günlük Yaşam', 'KOOS Spor', 'KOOS Yaşam Kalitesi',
+  'IKDC', 'SF-12 PCS', 'SF-12 MCS', 'ACL-RSI (kısa)', 'Marx', 'IKDC Önceki İşlev', 'IKDC Şimdiki İşlev',
+  'KOOS Ham', 'IKDC Ham', 'SF-12 Ham', 'ACL-RSI Ham', 'Marx Ham', 'Telefon'];
+function saveAclFu_(d) {
+  const sh = ensureSheet(ACL_FU_SHEET, ACL_FU_HEADERS, [[4, 160], [9, 200], [30, 220]]);
+  const n = function (v) { return v !== undefined && v !== null && v !== '' ? Number(v) : ''; };
+  const now = new Date();
+  const row = [now, Utilities.formatDate(now, 'Europe/Istanbul', 'yyyy-MM-dd'), String(d.patientId || ''), d.name || '',
+    d.side || '', d.surgery || '', n(d.daysPostOp), d.followup || '',
+    d.rts || '', n(d.rtsMonths), d.rtsReason || '', d.graftRup || '', d.givingWay || '', d.reop || '', d.reopType || '', d.contra || '',
+    n(d.tegnerNow), n(d.koosS), n(d.koosP), n(d.koosA), n(d.koosSP), n(d.koosQ),
+    n(d.ikdc), n(d.sf12pcs), n(d.sf12mcs), n(d.rsi), n(d.marx), n(d.ikdcPrior), n(d.ikdcNow),
+    d.koosRaw || '', d.ikdcRaw || '', d.sfRaw || '', d.rsiRaw || '', d.marxRaw || '', d.phone || ''];
+  const last = sh.getLastRow();
+  let hedef = last + 1;
+  if (last >= 2 && protKey_(d.patientId)) {
+    const v = sh.getRange(2, 1, last - 1, 8).getValues();
+    for (let i = v.length - 1; i >= 0; i--)
+      if (protKey_(v[i][2]) === protKey_(d.patientId) && String(v[i][7]) === String(d.followup || '')) { hedef = i + 2; break; }
+  }
+  sh.getRange(hedef, 1, 1, row.length).setValues([row]);
+  sh.getRange(hedef, 3).setNumberFormat('@').setValue(String(d.patientId || ''));
+  // Hasta yeni numara verdiyse ön değerlendirme satırındaki telefonu da güncelle
+  if (d.phone && protKey_(d.patientId)) {
+    const a = ensureSheet(ACL_SHEET, ACL_HEADERS);
+    const al = a.getLastRow();
+    if (al >= 2) {
+      const ids = a.getRange(2, 3, al - 1, 1).getValues();
+      for (let i = 0; i < ids.length; i++)
+        if (protKey_(ids[i][0]) === protKey_(d.patientId)) a.getRange(i + 2, ACL_TEL_COL).setNumberFormat('@').setValue(String(d.phone));
+    }
+  }
+}
+
 function saveAclRev_(d) {
   const sheet = ensureSheet(ACL_SHEET, ACL_HEADERS, [[4, 150], [5, 150], [16, 150], [17, 180], [45, 240]]);
   const last = sheet.getLastRow();

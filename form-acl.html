@@ -117,6 +117,19 @@ h1{font-size:clamp(25px,6.6vw,32px);font-weight:700;letter-spacing:-.035em;line-
 .lk-done{margin-top:16px;font-size:13px;color:var(--muted);text-align:center}
 .lk-done b{color:var(--ink)}
 
+/* ── Izgara ve 0-10 / 0-100 ölçekleri (IKDC · SF-12 · ACL-RSI) ── */
+.gr-row{padding:14px 0;border-bottom:1px solid var(--line)}
+.gr-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.gr-opts .gr-b{flex:1 1 auto;text-align:center}
+.gr-b{border:1px solid var(--line);background:var(--bg);border-radius:11px;padding:10px 8px;font:inherit;font-size:13.5px;
+  font-weight:550;color:var(--ink);cursor:pointer;transition:all var(--fast)}
+.gr-b:active{transform:scale(.96)}
+.gr-b.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.sc{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;margin-top:10px}
+.sc .gr-b{padding:11px 0;font-size:12.5px;border-radius:9px;text-align:center;font-variant-numeric:tabular-nums}
+.sc-a{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:12px;color:var(--muted)}
+.sc-a span:last-child{text-align:right}
+
 /* ── Tegner merdiveni ────────────────────────────────── */
 .tg{display:flex;flex-direction:column-reverse;gap:5px}
 .tg-b{display:flex;align-items:flex-start;gap:11px;padding:11px 14px;border:1px solid var(--line);
@@ -201,6 +214,10 @@ const REV = qp.get('dx') === 'Revizyon' || REV_EK;
 const T4 = (qp.get('t4') || '').replace(/\D/g, '').slice(-4);
 const A = {};
 const PREVIEW = qp.get('preview') === '1';
+// Takip kipi: ?fu=6m|1y|2y → ameliyat sonrası kontrol anketi (ayrı sayfaya, PROM_ACL_Takip'e yazılır)
+const FU_KODU = { '6m': '6. Ay', '1y': '1. Yıl', '2y': '2. Yıl' };
+const FU = FU_KODU[qp.get('fu')] || '';
+if (FU) document.title = 'ACL ' + FU + ' Kontrol Değerlendirmesi';
 /* ═══ KOOS 3.0 — 42 madde, 5 alt ölçek ═══════════════════════════════════
    Madde 0-4; alt ölçek = 100 − (ortalama × 25). 0 = aşırı sorun, 100 = sorun yok.
    UYARI: Türkçe ifadeler resmî doğrulanmış çeviriyle karşılaştırılmalı.      */
@@ -262,7 +279,7 @@ const KOOS = [
 const MARX_OPTS = ["Ayda 1'den az","Ayda 1","Haftada 1","Haftada 2-3","Haftada 4+"];
 const MARX = [
   ['Koşma','Spor yaparken veya egzersizde koşmak'],
-  ['Kesme','Koşarken yön değiştirmek'],
+  ['Ani yön değiştirme','Koşarken yön değiştirmek'],
   ['Yavaşlama','Koşarken veya sıçrarken ani durmak'],
   ['Dönme','Ayak yere sabitken gövdeyi döndürmek'],
 ];
@@ -280,6 +297,55 @@ const TEGNER = [
   'Rekabetçi: alt lig futbol, basketbol, hentbol, kayak',
   'Rekabetçi: üst lig futbol (profesyonel olmayan), güreş, jimnastik',
   'Profesyonel futbol — ulusal / uluslararası düzey',
+];
+
+/* ═══ IKDC Subjektif Diz Formu — 18 puanlı madde, 0-100 ═══════════════════
+   Puan = (madde puanları toplamı / 87) × 100. 10a (sakatlık öncesi işlev) puana girmez.
+   UYARI: Türkçe ifadeler doğrulanmış Türkçe sürümle karşılaştırılmalı.        */
+const IKDC_AKT = ['Çok ağır','Ağır','Orta','Hafif','Hiçbiri'];     // puan = 4 − sıra
+const IKDC_AKT_ACIK = '<b>Çok ağır:</b> sıçrama veya pivot (basketbol, futbol) · <b>Ağır:</b> ağır bedensel iş, kayak, tenis · ' +
+  '<b>Orta:</b> orta bedensel iş, koşu · <b>Hafif:</b> yürüme, ev veya bahçe işi · <b>Hiçbiri:</b> diz yüzünden bunların hiçbirini yapamıyorum';
+const IKDC_9 = ['Merdiven çıkmak','Merdiven inmek','Dizin ön tarafı üzerine diz çökmek','Çömelmek',
+  'Dizi bükülü olarak oturmak','Sandalyeden kalkmak','Düz koşmak','Ameliyatlı bacak üzerine sıçrayıp inmek',
+  'Hızla durup hızla başlamak'];
+/* ═══ SF-12 (v1) — omuz setindeki metin ve resmî ağırlıklarla aynı ══════════
+   Ware, Kosinski, Keller 1996. Her seçenek [PCS, MCS] ağırlığı; sabit 56.57706 / 60.75781. */
+const SF_KISIT = ['Evet, çok kısıtlıyor','Evet, biraz kısıtlıyor','Hayır, hiç kısıtlamıyor'];
+const SF_ZAMAN = ['Her zaman','Çoğu zaman','Oldukça sık','Bazen','Nadiren','Hiçbir zaman'];
+const SF12 = {
+  1:{ t:'Genel olarak sağlığınız için aşağıdakilerden hangisini söyleyebilirsiniz?', o:['Mükemmel','Çok iyi','İyi','Orta','Kötü'],
+      w:[[0,0],[-1.31872,-0.06064],[-3.02396,0.03482],[-5.56461,-0.16891],[-8.37399,-1.71175]] },
+  2:{ t:'Orta düzeyde aktiviteler: masa taşımak, elektrik süpürgesiyle temizlik, bahçe işleri gibi', o:SF_KISIT,
+      w:[[-7.23216,3.93115],[-3.45555,1.8684],[0,0]] },
+  3:{ t:'Birkaç kat merdiven çıkmak', o:SF_KISIT, w:[[-6.24397,2.68282],[-2.73557,1.43103],[0,0]] },
+  4:{ t:'İstediğinizden daha azını başardınız', o:['Evet','Hayır'], w:[[-4.61617,1.4406],[0,0]] },
+  5:{ t:'İşinizde veya diğer aktivitelerinizde kısıtlandınız', o:['Evet','Hayır'], w:[[-5.51747,1.66968],[0,0]] },
+  6:{ t:'İstediğinizden daha azını başardınız', o:['Evet','Hayır'], w:[[3.04365,-6.82672],[0,0]] },
+  7:{ t:'İşinizi veya diğer aktivitelerinizi her zamanki kadar dikkatli yapamadınız', o:['Evet','Hayır'], w:[[2.32091,-5.69921],[0,0]] },
+  8:{ t:'Son 4 hafta içinde ağrı, normal işinizi (hem ev dışında hem ev işlerinde) ne kadar etkiledi?',
+      o:['Hiç etkilemedi','Çok az','Orta derecede','Oldukça','Aşırı derecede'],
+      w:[[0,0],[-3.80130,0.90384],[-6.50522,1.49384],[-8.38063,1.76691],[-11.25544,1.48619]] },
+  9:{ t:'Kendinizi sakin ve huzurlu hissettiniz', o:SF_ZAMAN,
+      w:[[0,0],[0.66514,-1.94949],[1.36689,-4.09842],[2.37241,-6.31121],[2.90426,-7.92717],[3.46638,-10.19085]] },
+  10:{ t:'Kendinizi enerjik hissettiniz', o:SF_ZAMAN,
+      w:[[0,0],[-0.42251,-0.92057],[-1.14387,-1.65178],[-1.6185,-3.29805],[-2.02168,-4.88962],[-2.44706,-6.02409]] },
+  11:{ t:'Kendinizi kederli ve hüzünlü hissettiniz', o:SF_ZAMAN,
+      w:[[4.61446,-16.15395],[3.41593,-10.77911],[2.34247,-8.09914],[1.28044,-4.59055],[0.41188,-1.95934],[0,0]] },
+  12:{ t:'Son 4 hafta içinde fiziksel sağlığınız veya duygusal sorunlarınız, sosyal aktivitelerinizi (arkadaş veya akraba ziyareti gibi) ne kadar süreyle engelledi?',
+      o:['Her zaman','Çoğu zaman','Bazen','Nadiren','Hiçbir zaman'],
+      w:[[-0.33682,-6.29724],[-0.94342,-8.26066],[-0.56193,-6.94676],[-0.18043,-5.63286],[0.11038,-3.13896]] },
+};
+const sfRow = (n, lead) => ({ k:'sf'+n, t:SF12[n].t, opts:SF12[n].o, lead });
+/* ═══ ACL-RSI kısa sürüm — 6 madde, 0-100 (10'ar), ortalama ════════════════
+   Webster & Feller 2018 (OJSM, doi:10.1177/2325967118763763) ek 1. Yüksek = daha hazır.
+   UYARI: Türkçe ifadeler doğrulanmış Türkçe sürümle karşılaştırılmalı.        */
+const RSI = [
+  { k:'rsi1', t:'Önceki spor düzeyinizde performans gösterebileceğinize ne kadar güveniyorsunuz?', lo:'Hiç güvenmiyorum', hi:'Tamamen güveniyorum' },
+  { k:'rsi2', t:'Sporunuzu yaparken dizinizi yeniden sakatlama olasılığınızı nasıl görüyorsunuz?', lo:'Çok olası', hi:'Hiç olası değil' },
+  { k:'rsi3', t:'Sporunuzu yapmak sizi ne kadar geriyor?', lo:'Çok geriyor', hi:'Hiç germiyor' },
+  { k:'rsi4', t:'Dizinizi hiç düşünmeden sporunuzu yapabileceğinize ne kadar güveniyorsunuz?', lo:'Hiç güvenmiyorum', hi:'Tamamen güveniyorum' },
+  { k:'rsi5', t:'Sporunuzda dizinizi hesaba katmak zorunda olmak sizi ne kadar bunaltıyor?', lo:'Çok bunaltıyor', hi:'Hiç bunaltmıyor' },
+  { k:'rsi6', t:'Sporunuzu yaparken dizinizi yeniden sakatlamaktan ne kadar korkuyorsunuz?', lo:'Çok korkuyorum', hi:'Hiç korkmuyorum' },
 ];
 
 /* ═══ Spor, düzey, zemin, mekanizma ═════════════════════════════════════ */
@@ -386,7 +452,62 @@ const QS_TUM = [
   {k:'marx',    type:'marx',  title:'Aktivite sıklığı',
    sub:'Son bir yılda en sağlıklı ve en aktif olduğunuz dönemi düşünerek yanıtlayın.'},
 ];
-const QS = YALNIZ ? QS_TUM.filter(q => q.type === 'tegner')
+// ─── Takip (6. ay / 1. yıl / 2. yıl) ───
+const SPOR_YOK = 'Sakatlanmadan önce de spor yapmıyordum';
+const QS_FU = [
+  {k:'protokol',type:'protokol', title:'Protokol numaranız', when:()=>!qp.get('id')},
+  {k:'ident',   type:'ident',    title:'Adınız ve soyadınız', when:()=>!qp.get('name')},
+  {k:'rts', type:'choice', title:'Sakatlanmadan önceki sporunuza döndünüz mü?', sub:'Sakatlanmadan önce yaptığınız ana sporu düşünün.',
+   pairs:[['Evet, aynı veya daha yüksek düzeyde','Sakatlık öncesindeki gibi oynuyor / yarışıyorum'],
+          ['Evet, ama daha düşük düzeyde','Oynuyorum ama eskisi kadar değil'],
+          ['Yalnız antrenmana döndüm','Maça / müsabakaya henüz dönmedim'],
+          ['Hayır, henüz dönmedim','Dönmeyi planlıyorum'],
+          ['Hayır, sporu bıraktım','Dönmeyi düşünmüyorum'],
+          [SPOR_YOK,'Bu soru benim için geçerli değil']]},
+  {k:'rtsAy', type:'num', id:'f_rtsay', min:1, max:60, ph:'9', title:'Ameliyattan kaç ay sonra sporunuza (antrenmana) döndünüz?',
+   sub:'Yaklaşık da olsa yazın.', when:()=>/^(Evet|Yalnız)/.test(A.rts||'')},
+  {k:'rtsNeden', type:'choice', title:'Sporunuza dönmemenizin başlıca nedeni nedir?', when:()=>/^Hayır/.test(A.rts||''),
+   opts:['Dizime güvenmiyorum / yeniden sakatlanmaktan korkuyorum','Dizimde ağrı, şişlik veya boşalma var','Kas gücüm henüz yeterli değil',
+         'Doktorum / fizyoterapistim henüz izin vermedi','İş, okul veya aile nedenleri','Artık ilgim kalmadı','Diğer']},
+  {k:'reinj', type:'yn', title:'Ameliyattan bu yana', sub:'Hepsini yanıtlayın.', q:[
+    ['graftRup','Ameliyatlı dizinizde bağ yeniden koptu mu (ya da doktorunuz böyle söyledi mi)?'],
+    ['givingWay','Ameliyatlı dizinizde boşalma / dizin kayması oldu mu?'],
+    ['reop','Bu dizinizden yeniden ameliyat oldunuz mu?'],
+    ['contra','Diğer dizinizde ön çapraz bağ yırtığı oldu mu?']]},
+  {k:'reopNe', type:'choice', title:'Hangi ameliyatı oldunuz?', when:()=>A.reop==='Evet',
+   opts:['Bağ yenileme (revizyon)','Menisküs','Hareket kısıtlılığı (diz tam açılmıyor / bükülmüyor)','Vida veya implant çıkarılması','Enfeksiyon temizliği','Diğer / bilmiyorum']},
+  {k:'tegNow',  type:'tegner', title:'Şu anki aktivite düzeyiniz',
+   sub:'Bugün itibarıyla düzenli olarak yapabildiğiniz en yüksek düzeyi seçin. İşinizi değil, spor dahil yaptığınız en yüksek aktiviteyi düşünün.'},
+  ...KOOS.map(k => ({k:'koos_'+k.key, type:'koos', kk:k, title:'KOOS · '+k.ad, sub:k.giris})),
+  {k:'ikdcAkt', type:'grid', title:'IKDC · Aktivite düzeyi', sub:IKDC_AKT_ACIK, rows:[
+    {k:'i1', t:'Belirgin diz ağrısı olmadan yapabildiğiniz en yüksek aktivite', opts:IKDC_AKT},
+    {k:'i5', t:'Belirgin diz şişliği olmadan yapabildiğiniz en yüksek aktivite', opts:IKDC_AKT},
+    {k:'i7', t:'Dizinizde boşalma olmadan yapabildiğiniz en yüksek aktivite', opts:IKDC_AKT},
+    {k:'i8', t:'Düzenli olarak yapabildiğiniz en yüksek aktivite', opts:IKDC_AKT}]},
+  {k:'ikdcAgri', type:'scale', title:'IKDC · Ağrı', sub:'Son 4 haftayı düşünün.', step:1, rows:[
+    {k:'i2', t:'Ne sıklıkla diz ağrınız oldu?', lo:'Hiç', hi:'Sürekli'},
+    {k:'i3', t:'Ağrınız olduğunda ne kadar şiddetliydi?', lo:'Ağrı yok', hi:'Düşünülebilecek en kötü ağrı'}]},
+  {k:'ikdcBel', type:'grid', title:'IKDC · Belirtiler', sub:'Son 4 haftayı düşünün.', rows:[
+    {k:'i4', t:'Dizinizde ne kadar tutukluk veya şişlik oldu?', opts:['Hiç','Hafif','Orta','Çok','Aşırı']},
+    {k:'i6', t:'Dizinizde takılma veya kilitlenme oldu mu?', opts:['Evet','Hayır']}]},
+  {k:'ikdc9', type:'koos', title:'IKDC · Günlük ve sportif işlevler', sub:'Diziniz yüzünden aşağıdakileri yapmak sizin için ne kadar zor?',
+   kk:{ key:'I9', n:9, blocks:[{ opts:['Zorluk yok','Az','Orta','Çok zor','Yapamıyorum'], q:IKDC_9 }] }},
+  {k:'ikdcFonk', type:'scale', title:'IKDC · Diz işlevi', sub:'0 = günlük işlerimi yapamıyorum · 10 = hiçbir kısıtlama yok, tamamen normal', step:1, rows:[
+    {k:'i10a', t:'Sakatlanmadan önce dizinizin işlevi', lo:'Yapamıyorum', hi:'Normal'},
+    {k:'i10b', t:'Bugün dizinizin işlevi', lo:'Yapamıyorum', hi:'Normal'}]},
+  {k:'marx', type:'marx', title:'Aktivite sıklığı', sub:'Son bir yılda en sağlıklı ve en aktif olduğunuz dönemi düşünerek yanıtlayın.'},
+  {k:'sfA', type:'grid', title:'Genel sağlık · 1/3', sub:'SF-12 genel sağlık anketi.', rows:[
+    sfRow(1), sfRow(2, 'Sağlığınız şu anda sizi bu aktivitelerde kısıtlıyor mu?'), sfRow(3)]},
+  {k:'sfB', type:'grid', title:'Genel sağlık · 2/3', rows:[
+    sfRow(4, 'Son 4 hafta içinde, fiziksel sağlığınız nedeniyle işinizde veya günlük aktivitelerinizde:'), sfRow(5),
+    sfRow(6, 'Son 4 hafta içinde, duygusal sorunlarınız (üzüntü, sıkıntı gibi) nedeniyle:'), sfRow(7)]},
+  {k:'sfC', type:'grid', title:'Genel sağlık · 3/3', rows:[
+    sfRow(8), sfRow(9, 'Son 4 hafta içinde ne kadar süreyle…'), sfRow(10), sfRow(11), sfRow(12)]},
+  {k:'rsi', type:'scale', title:'Sporunuza dönüş', step:10, rows:RSI,
+   sub:'Sakatlanmadan önceki ana sporunuzu düşünün. Şu anki hissinize en yakın yeri seçin.', when:()=>A.rts !== SPOR_YOK},
+];
+const QS = FU ? QS_FU
+         : YALNIZ ? QS_TUM.filter(q => q.type === 'tegner')
          : REV_EK ? QS_TUM.filter(q => q.rev)
          : QS_TUM;
 
@@ -481,6 +602,15 @@ function bodyFor(q){
       });
       return out + `<div class="lk-done" id="done_${q.k}"></div></div>`;
     }
+    case 'grid': return `<div class="body">${q.rows.map(r => `${r.lead ? `<div class="flab" style="margin:18px 0 4px">${r.lead}</div>` : ''}
+      <div class="gr-row" data-gk="${r.k}"><div class="lk-q"><span>${r.t}</span></div>
+        <div class="gr-opts">${r.opts.map((o,v) => `<button type="button" class="gr-b" data-v="${v}">${o}</button>`).join('')}</div></div>`).join('')}
+      <div class="lk-done" id="done_${q.k}"></div></div>`;
+    case 'scale': return `<div class="body">${q.rows.map(r => `
+      <div class="gr-row" data-gk="${r.k}"><div class="lk-q"><span>${r.t}</span></div>
+        <div class="sc">${Array.from({length:11}, (_,n) => `<button type="button" class="gr-b" data-v="${n*q.step}">${n*q.step}</button>`).join('')}</div>
+        <div class="sc-a"><span>${r.lo}</span><span>${r.hi}</span></div></div>`).join('')}
+      <div class="lk-done" id="done_${q.k}"></div></div>`;
     case 'marx': return `<div class="body">${likert('marx', MARX_OPTS,
       MARX.map(m=>`<b>${m[0]}</b> — ${m[1]}`), 0)}<div class="lk-done" id="done_marx"></div></div>`;
     default: return `<div class="body">${optList(q)}</div>`;
@@ -489,27 +619,28 @@ function bodyFor(q){
 
 stage.innerHTML = `
   <section class="screen cover live" data-i="0">
-    <div class="eyebrow">${YALNIZ || REV_EK ? 'Kısa bir ek soru' : 'Ameliyat öncesi değerlendirme'}</div>
-    <h1>${YALNIZ ? 'Aktivite<br>düzeyiniz' : REV_EK ? 'Önceki<br>ameliyatınız' : REV ? 'Ön çapraz bağ<br>revizyonu öncesi' : 'Ön çapraz bağ<br>cerrahisi öncesi'}</h1>
-    <p class="sub">${YALNIZ
+    <div class="eyebrow">${FU ? 'Kontrol değerlendirmesi' : YALNIZ || REV_EK ? 'Kısa bir ek soru' : 'Ameliyat öncesi değerlendirme'}</div>
+    <h1>${FU ? 'Ön çapraz bağ<br>' + FU.toLocaleLowerCase('tr') + ' kontrolü' : YALNIZ ? 'Aktivite<br>düzeyiniz' : REV_EK ? 'Önceki<br>ameliyatınız' : REV ? 'Ön çapraz bağ<br>revizyonu öncesi' : 'Ön çapraz bağ<br>cerrahisi öncesi'}</h1>
+    <p class="sub">${FU ? 'Ameliyatınızdan bu yana dizinizin nasıl olduğunu, sporunuza dönüşünüzü ve genel sağlığınızı kayıt altına alıyoruz. Yanıtlarınız ameliyat öncesi değerlendirmenizle karşılaştırılacak.'
+      : YALNIZ
       ? 'Daha önce doldurduğunuz ankette aktivite düzeyi sorusunu netleştirmek istiyoruz. Yalnızca 2 soru; diğer yanıtlarınız aynen kalır.'
       : REV_EK ? 'Önceki ön çapraz bağ ameliyatınızla ilgili birkaç soru. Daha önce doldurduğunuz yanıtlar aynen kalır.'
       : 'Ameliyattan önceki diz durumunuzu kayıt altına alıyoruz. Bu bilgiler hem sizin iyileşmenizi takip etmemizi hem de sonuçları uluslararası kayıt verileriyle karşılaştırmamızı sağlıyor.'}</p>
     <div class="facts">
       <div><div class="fact-k">Bölüm</div><div class="fact-v">${QS.length}</div></div>
-      <div><div class="fact-k">Süre</div><div class="fact-v">${YALNIZ || REV_EK ? '~1 dk' : '~8 dk'}</div></div>
+      <div><div class="fact-k">Süre</div><div class="fact-v">${YALNIZ || REV_EK ? '~1 dk' : FU ? '~10 dk' : '~8 dk'}</div></div>
       <div><div class="fact-k">Tarih</div><div class="fact-v" id="today">—</div></div>
     </div>
     <p class="consent"><b>Lütfen sonuna kadar tamamlayın.</b> Yarım bırakılan formlar kaydedilmez.
        Yanıtlarınız gizli tutulur ve yalnızca tedavi ve araştırma için kullanılır.</p>
   </section>
-  ${QS.map((q,n) => `<section class="screen${['koos','marx','yn'].includes(q.type)?' tall':''}"
+  ${QS.map((q,n) => `<section class="screen${['koos','marx','yn','grid','scale'].includes(q.type)?' tall':''}"
       data-i="${n+1}"><div class="mid">${head(q,n+1)}${bodyFor(q)}</div></section>`).join('')}
   <section class="screen done" data-i="${QS.length+1}">
     <div class="ring"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#fff"
       stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
     <h1>Teşekkür ederiz</h1>
-    <p class="sub">${YALNIZ || REV_EK ? 'Yanıtınız kaydedildi. Bu sayfayı kapatabilirsiniz.' : 'Yanıtlarınız kaydedildi. Doktorunuz ameliyat öncesi değerlendirmenizde bu bilgileri görecek.'}</p>
+    <p class="sub">${FU ? 'Yanıtlarınız kaydedildi. Doktorunuz kontrol değerlendirmenizde bu bilgileri görecek.' : YALNIZ || REV_EK ? 'Yanıtınız kaydedildi. Bu sayfayı kapatabilirsiniz.' : 'Yanıtlarınız kaydedildi. Doktorunuz ameliyat öncesi değerlendirmenizde bu bilgileri görecek.'}</p>
   </section>`;
 
 const screens = [...document.querySelectorAll('.screen')];
@@ -568,6 +699,7 @@ function answered(n){
     case 'tegner':   return A[q.k] !== undefined;
     case 'koos':     return (A[q.k]||[]).filter(x=>x!==undefined).length === q.kk.n;
     case 'marx':     return (A.marx||[]).filter(x=>x!==undefined).length === 4;
+    case 'grid': case 'scale': return q.rows.every(r => A[r.k] !== undefined);
     default:         return !!A[q.k];
   }
 }
@@ -581,6 +713,9 @@ function ok(){
     let t = screens[i].querySelector('.field, .lk-row:not(.ok), .body');
     if (q.type==='koos' || q.type==='marx'){
       const eksik = [...screens[i].querySelectorAll('.lk-row')].find(r => !r.querySelector('.lk-b.on'));
+      if (eksik){ t = eksik; eksik.scrollIntoView({behavior:'smooth',block:'center'}); }
+    } else if (q.type==='grid' || q.type==='scale'){
+      const eksik = [...screens[i].querySelectorAll('.gr-row')].find(r => !r.querySelector('.gr-b.on'));
       if (eksik){ t = eksik; eksik.scrollIntoView({behavior:'smooth',block:'center'}); }
     } else if (q.type==='yn'){
       const eksik = [...screens[i].querySelectorAll('.lk-row')].find(r => !r.querySelector('.opt.on'));
@@ -613,6 +748,28 @@ stage.addEventListener('click', e => {
     ynRow.classList.add('ok');
     document.getElementById('cta').disabled = !answered(i);
     if (answered(i)) autoNext(340);
+    return;
+  }
+
+  // Izgara ve 0-10 / 0-100 ölçekleri (IKDC · SF-12 · ACL-RSI)
+  const grRow = e.target.closest('.gr-row[data-gk]');
+  if (grRow && s.contains(grRow)){
+    const b = e.target.closest('.gr-b'); if (!b) return;
+    A[grRow.dataset.gk] = +b.dataset.v;
+    [...grRow.querySelectorAll('.gr-b')].forEach(x => x.classList.toggle('on', x===b));
+    grRow.classList.add('ok');
+    const dolu = q.rows.filter(r => A[r.k] !== undefined).length;
+    const out = document.getElementById('done_' + q.k);
+    if (out && q.rows.length > 1) out.innerHTML = dolu===q.rows.length ? '<b>Tamamlandı</b> — devam edebilirsiniz' : `${dolu} / ${q.rows.length} yanıtlandı`;
+    document.getElementById('cta').disabled = !answered(i);
+    if (answered(i)) {
+      if (q.rows.length === 1) autoNext(300);
+      else document.getElementById('cta').scrollIntoView({behavior:'smooth',block:'nearest'});
+    } else {
+      const sonraki = grRow.nextElementSibling && grRow.nextElementSibling.classList.contains('flab') ? grRow.nextElementSibling.nextElementSibling : grRow.nextElementSibling;
+      if (sonraki && sonraki.classList && sonraki.classList.contains('gr-row') && !sonraki.classList.contains('ok'))
+        setTimeout(() => sonraki.scrollIntoView({behavior:'smooth',block:'center'}), 120);
+    }
     return;
   }
 
@@ -726,6 +883,26 @@ function marxScore(){
   return v.length===4 ? v.reduce((a,b)=>a+b,0) : '';
 }
 
+// IKDC: 18 madde, en kötü = 0; toplam / 87 × 100
+function ikdcScore(){
+  const akt = k => A[k] === undefined ? null : 4 - A[k];
+  const i9 = (A.ikdc9||[]).filter(x=>x!==undefined);
+  const p = [akt('i1'), A.i2===undefined?null:10-A.i2, A.i3===undefined?null:10-A.i3,
+             A.i4===undefined?null:4-A.i4, akt('i5'), A.i6===undefined?null:(A.i6===1?1:0), akt('i7'), akt('i8'),
+             i9.length===9 ? i9.reduce((a,v)=>a+(4-v),0) : null, A.i10b===undefined?null:A.i10b];
+  if (p.some(x=>x===null)) return '';
+  return Math.round(p.reduce((a,b)=>a+b,0)/87*1000)/10;
+}
+function sf12Score(){
+  let pcs = 56.57706, mcs = 60.75781;
+  for (let n=1; n<=12; n++){ const v = A['sf'+n]; if (v===undefined) return ['','']; pcs += SF12[n].w[v][0]; mcs += SF12[n].w[v][1]; }
+  return [Math.round(pcs*10)/10, Math.round(mcs*10)/10];
+}
+function rsiScore(){
+  const v = RSI.map(r=>A[r.k]); if (v.some(x=>x===undefined)) return '';
+  return Math.round(v.reduce((a,b)=>a+b,0)/6*10)/10;
+}
+
 /* ═══ Gönderim ══════════════════════════════════════════════════════════ */
 function submit(){
   if (sending) return;
@@ -772,6 +949,25 @@ function submit(){
     Object.assign(payload, r);
   }
 
+  if (FU) {
+    const amel = qp.get('surgery') || '';
+    const sf = sf12Score();
+    for (const k of Object.keys(payload)) delete payload[k];
+    Object.assign(payload, { module:'acl-fu', timestamp:new Date().toISOString(),
+      patientId:A.protokol||qp.get('id')||'', name:A.name||qp.get('name')||'', side:qp.get('side')||qp.get('leg')||'',
+      surgery:amel, followup:FU,
+      daysPostOp: amel ? Math.floor((Date.now()-new Date(amel+'T00:00:00'))/86400000) : '',
+      rts:A.rts||'', rtsMonths:/^(Evet|Yalnız)/.test(A.rts||'') ? (A.rtsAy||'') : '', rtsReason:/^Hayır/.test(A.rts||'') ? (A.rtsNeden||'') : '',
+      graftRup:A.graftRup||'', givingWay:A.givingWay||'', reop:A.reop||'', reopType:A.reop==='Evet' ? (A.reopNe||'') : '', contra:A.contra||'',
+      tegnerNow:A.tegNow,
+      koosS:koosScore('S'), koosP:koosScore('P'), koosA:koosScore('A'), koosSP:koosScore('SP'), koosQ:koosScore('Q'),
+      ikdc:ikdcScore(), ikdcPrior:A.i10a, ikdcNow:A.i10b, sf12pcs:sf[0], sf12mcs:sf[1],
+      rsi:A.rts !== SPOR_YOK ? rsiScore() : '', marx:marxScore(),
+      koosRaw:KOOS.map(k=>(A['koos_'+k.key]||[]).join(',')).join(' | '),
+      ikdcRaw:['i1','i2','i3','i4','i5','i6','i7','i8'].map(k=>k+'='+A[k]).join(',') + ' | 9=' + (A.ikdc9||[]).join(',') + ' | 10a=' + A.i10a + ',10b=' + A.i10b,
+      sfRaw:Array.from({length:12},(_,n)=>A['sf'+(n+1)]).join(','),
+      rsiRaw:A.rts !== SPOR_YOK ? RSI.map(r=>A[r.k]).join(',') : '', marxRaw:(A.marx||[]).join(',') });
+  }
   if (YALNIZ) {
     for (const k of Object.keys(payload)) delete payload[k];
     Object.assign(payload, { module:'acl-tegner', timestamp:new Date().toISOString(),

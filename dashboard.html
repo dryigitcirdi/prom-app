@@ -1806,6 +1806,7 @@ function loadData(attempt) {
       try { hydrateHip(d.hipOpRows, d.hipRows); } catch (e) { console.warn('kalça yükleme:', e); }
       try { hydrateUyku(d.uykuRows); } catch (e) { console.warn('uyku yükleme:', e); }
       try { hydrateAcl(d.aclRows);   } catch (e) { console.warn('ACL yükleme:', e); }
+      try { hydrateAclFu(d.aclFuRows); } catch (e) { console.warn('ACL takip yükleme:', e); }
       try { hydrateRc(d.rcRows);     } catch (e) { console.warn('omuz pre-op yükleme:', e); }
       SORUMLULAR = d.sorumlular || [];
       try { renderTakip(); } catch (e) { console.warn('takip listesi:', e); }
@@ -4344,6 +4345,36 @@ function renderHipPatients() {
 const ACL_DIAG     = 'ACL Yırtığı';
 const ACL_FORM_URL = window.location.href.split(/[?#]/)[0].replace(/[^\/]*$/, '') + 'form-acl.html';
 let aclRows = [];
+// ACL takip anketleri (PROM_ACL_Takip): protokol no → dönem satırları
+let aclFu = new Map();
+function aclFuTablo(r) {
+  const L = (aclFu.get(String(r.id || '').toUpperCase().replace(/\s+/g, '')) || [])
+    .sort((a, b) => ['6. Ay', '1. Yıl', '2. Yıl'].indexOf(a.takip) - ['6. Ay', '1. Yıl', '2. Yıl'].indexOf(b.takip));
+  const v = x => x === null || x === undefined || x === '' ? '—' : x;
+  const satir = (ad, x) => `<tr><td><b>${ad}</b></td><td>${v(x.koosS)}</td><td>${v(x.koosP)}</td><td>${v(x.koosA)}</td><td>${v(x.koosSP)}</td>
+    <td>${v(x.koosQ)}</td><td>${v(x.ikdc)}</td><td>${v(x.pcs)} / ${v(x.mcs)}</td><td>${v(x.rsi)}</td><td>${v(x.tegner)}</td><td>${v(x.marx)}</td></tr>`;
+  const once = { koosS: r.koosS, koosP: r.koosP, koosA: r.koosA, koosSP: r.koosSP, koosQ: r.koosQ, tegner: r.tegnerSimdi, marx: r.marx };
+  return `<div class="bar-head" style="margin-top:22px;">Takip anketleri</div>
+    ${L.length ? '' : '<div style="font-size:13px;color:var(--muted);margin-bottom:8px">Henüz takip anketi doldurulmadı.</div>'}
+    <div style="overflow-x:auto"><table class="data-table"><thead><tr><th>Dönem</th><th>KOOS Belirti</th><th>Ağrı</th><th>GYA</th><th>Spor</th><th>YK</th>
+      <th>IKDC</th><th>SF-12 PCS / MCS</th><th>ACL-RSI</th><th>Tegner</th><th>Marx</th></tr></thead>
+      <tbody>${satir('Ameliyat öncesi', once)}${L.map(x => satir(x.takip, x)).join('')}</tbody></table></div>
+    ${L.map(x => `<div style="font-size:12.5px;color:var(--muted);margin-top:8px"><b style="color:var(--text)">${x.takip}</b> · ${x.rts || '—'}${x.rtsAy !== null ? ' · ' + x.rtsAy + '. ayda' : ''}${x.rtsNeden ? ' · ' + x.rtsNeden : ''}
+      ${[x.kopma === 'Evet' && '<b style="color:#dc2626">greft kopması</b>', x.bosalma === 'Evet' && 'boşalma', x.reop === 'Evet' && 'yeniden ameliyat' + (x.reopTur ? ' (' + x.reopTur + ')' : ''), x.karsi === 'Evet' && 'karşı diz ÖÇB'].filter(Boolean).map(t => ' · ' + t).join('')}</div>`).join('')}`;
+}
+function hydrateAclFu(rows) {
+  aclFu = new Map();
+  (rows || []).slice(1).forEach(r => {
+    const k = txt(r[2]).toUpperCase().replace(/\s+/g, '');
+    if (!k) return;
+    if (!aclFu.has(k)) aclFu.set(k, []);
+    aclFu.get(k).push({ tarih: isoDay(r[1]), takip: txt(r[7]), gun: num(r[6]),
+      rts: txt(r[8]), rtsAy: num(r[9]), rtsNeden: txt(r[10]), kopma: txt(r[11]), bosalma: txt(r[12]),
+      reop: txt(r[13]), reopTur: txt(r[14]), karsi: txt(r[15]),
+      tegner: num(r[16]), koosS: num(r[17]), koosP: num(r[18]), koosA: num(r[19]), koosSP: num(r[20]), koosQ: num(r[21]),
+      ikdc: num(r[22]), pcs: num(r[23]), mcs: num(r[24]), rsi: num(r[25]), marx: num(r[26]) });
+  });
+}
 let aclSel  = null;   // ayrıntı panelinde açık olan hastanın satır indeksi
 
 function hydrateAcl(rows) {
@@ -4594,7 +4625,8 @@ function showAclDetail(i) {
       ${sat('Tegner (yaralanma öncesi)', r.tegnerOnce)}
       ${sat('Tegner (şu an)', r.tegnerSimdi)}
       ${sat('Marx aktivite skoru', r.marx !== null ? r.marx + ' / 16' : '')}
-    </div>`;
+    </div>
+    ${aclFuTablo(r)}`;
   document.getElementById('aclDetailCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -4885,7 +4917,7 @@ const tkProt = v => txt(v).toUpperCase().replace(/\s+/g, '');
 // Ameliyat gününe göre gün cinsinden takip noktaları
 const TK_PLAN = {
   omuz:  [['6. Hafta', 42], ['6. Ay', 180]],
-  acl:   [['6. Ay', 180], ['1. Yıl', 365], ['2. Yıl', 730]],
+  acl:   [['6. Ay', 180], ['1. Yıl', 365], ['2. Yıl', 730]],   // anket: form-acl.html?fu=6m|1y|2y
   kalca: [['3. Ay', 90], ['6. Ay', 180], ['12. Ay', 365]],
 };
 const TK_MODUL = { omuz: 'Omuz', acl: 'ACL', kalca: 'Kalça' };
@@ -4915,10 +4947,11 @@ function takipHastalari() {
     p.done.add(fuOf(r));
   });
   om.forEach(p => L.push(p));
-  // ACL — takip anketi henüz yok: dönemler yalnız zaman olarak görünür
+  // ACL — tamamlanan dönemler PROM_ACL_Takip'ten
   aclRows.forEach(r => L.push({ modul: 'acl', ad: r.ad, id: r.id, taraf: r.taraf,
     tani: r.tip === 'Revizyon' ? 'ACL revizyonu' : 'ACL rekonstrüksiyonu',
-    amel: r.amelTarih, cerrah: r.cerrah, kaydeden: r.kaydeden, hekim: r.hekim, tel: r.tel, done: new Set() }));
+    amel: r.amelTarih, cerrah: r.cerrah, kaydeden: r.kaydeden, hekim: r.hekim, tel: r.tel,
+    done: new Set((aclFu.get(String(r.id || '').toUpperCase().replace(/\s+/g, '')) || []).map(x => x.takip)) }));
   // Kalça
   hipPatients.forEach(p => L.push({ modul: 'kalca', ad: p.name, id: p.id, taraf: p.side,
     tani: 'Kalça artroskopisi', amel: p.surgery, cerrah: p.cerrah || '', kaydeden: p.kaydeden || '', tel: p.tel || '',
@@ -4954,7 +4987,7 @@ function tkSorumluHtml(p) {
 }
 // ─── Takip anketini WhatsApp'tan gönder ─────────────────────────────────────
 // Masaüstünde WhatsApp uygulaması açılır (waAc), mesaj hazır gelir; gönder tuşuna siz basarsınız.
-const TK_FU_KOD = { omuz: { '6. Hafta': '6w', '6. Ay': '6m' },
+const TK_FU_KOD = { omuz: { '6. Hafta': '6w', '6. Ay': '6m' }, acl: { '6. Ay': '6m', '1. Yıl': '1y', '2. Yıl': '2y' },
                     kalca: { '3. Ay': '3m', '6. Ay': '6m', '12. Ay': '12m' } };
 let TK_LISTE = [];
 function tkTel(v) {   // 05xx… / 5xx… / +90… → 90XXXXXXXXXX
@@ -4970,27 +5003,29 @@ async function tkWa(i, lang, btn) {
   if (!x) return;
   const p = x.p, kod = (TK_FU_KOD[p.modul] || {})[x.donem];
   if (!kod) return;
-  const en = lang === 'en';
+  const acl = p.modul === 'acl';
+  const en = lang === 'en' && !acl;    // ACL anketi yalnız Türkçe
   const eski = btn.textContent;
   btn.textContent = '…'; btn.disabled = true;
   const tel = tkTel(p.tel);
   const kalca = p.modul === 'kalca';
-  const leg = kalca ? (/sol/i.test(p.taraf) ? 'Sol kalça' : 'Sağ kalça') : txt(p.taraf).toLocaleLowerCase('tr');
+  const leg = kalca ? (/sol/i.test(p.taraf) ? 'Sol kalça' : 'Sağ kalça') : acl ? txt(p.taraf) : txt(p.taraf).toLocaleLowerCase('tr');
   const prm = { name: p.ad || '', pid: p.id || '', surgery: p.amel || '', leg, fu: kod,
                 procedure: kalca ? 'Kalça Artroskopisi' : (p.tani || ''), lang: en ? 'en' : '', tel4: tel.slice(-4) };
   let url = '';
   try {
-    const q = new URLSearchParams(Object.assign({ action: 'newlink', module: kalca ? 'hip' : 'omuz',
+    const q = new URLSearchParams(Object.assign({ action: 'newlink', module: kalca ? 'hip' : acl ? 'acl' : 'omuz',
                                                   pin: localStorage.getItem(PIN_KEY) || '' }, prm));
     const j = await (await fetch(APPS_SCRIPT_URL + '?' + q.toString())).json();
     if (j && j.status === 'ok' && j.code) url = SHORT_BASE_URL + '?k=' + j.code;
   } catch (e) { /* aşağıda tam linke düşer */ }
   if (!url) {
-    const u = new URLSearchParams({ name: prm.name, id: prm.pid, surgery: prm.surgery, leg, fu: kod });
-    if (!kalca) u.set('procedure', prm.procedure);
+    const u = new URLSearchParams({ name: prm.name, id: prm.pid, surgery: prm.surgery, fu: kod });
+    if (acl) u.set('side', leg); else u.set('leg', leg);
+    if (!kalca && !acl) u.set('procedure', prm.procedure);
     if (en) u.set('lang', 'en');
     if (prm.tel4) u.set('t4', prm.tel4);
-    url = SHORT_BASE_URL.replace(/q\/$/, '') + (kalca ? 'form-hip.html?' : 'form.html?') + u.toString();
+    url = SHORT_BASE_URL.replace(/q\/$/, '') + (kalca ? 'form-hip.html?' : acl ? 'form-acl.html?' : 'form.html?') + u.toString();
   }
   btn.textContent = eski; btn.disabled = false;
   const donemTr = kalca ? hipFuAd(x.donem).toLocaleLowerCase('tr') : x.donem.toLocaleLowerCase('tr');
@@ -4998,7 +5033,7 @@ async function tkWa(i, lang, btn) {
   const ad = (p.ad || '').trim();
   const msg = en
     ? `Hello ${ad},\n\nIt is time for your ${DONEM_EN[x.donem] || ''} follow-up after your ${kalca ? 'hip' : 'shoulder'} treatment. Please fill in this short questionnaire (a few minutes):\n\n${url}\n\nThank you.`
-    : `Merhaba ${ad},\n\n${kalca ? 'Kalça' : 'Omuz'} tedaviniz sonrası ${donemTr} kontrol anketinizin zamanı geldi. Birkaç dakikanızı alacak kısa anketi doldurur musunuz?\n\n${url}\n\nTeşekkürler.`;
+    : `Merhaba ${ad},\n\n${kalca ? 'Kalça' : acl ? 'Ön çapraz bağ' : 'Omuz'} tedaviniz sonrası ${donemTr} kontrol anketinizin zamanı geldi. Birkaç dakikanızı alacak kısa anketi doldurur musunuz?\n\n${url}\n\nTeşekkürler.`;
   waAc(tel, msg);
 }
 
@@ -5058,12 +5093,11 @@ function renderTakip() {
       <td>${x.p.modul === 'kalca' ? hipFuAd(x.donem) : x.donem}</td><td>${fmt(x.tarih)}</td>
       <td>${parseD(x.p.amel) ? fmt(parseD(x.p.amel)) : '—'}</td><td>${kisi(x.p)}</td><td>${x.p.tel || '—'}</td>
       <td style="white-space:nowrap">${(TK_FU_KOD[x.p.modul] || {})[x.donem]
-        ? `<button class="tk-wa" onclick="tkWa(${TK_LISTE.indexOf(x)}, 'tr', this)" title="Takip anketini WhatsApp'tan gönder${x.p.tel ? '' : ' — telefon yok, kişiyi siz seçersiniz'}">WhatsApp</button><button class="tk-wa en" onclick="tkWa(${TK_LISTE.indexOf(x)}, 'en', this)" title="İngilizce anket">EN</button>`
+        ? `<button class="tk-wa" onclick="tkWa(${TK_LISTE.indexOf(x)}, 'tr', this)" title="Takip anketini WhatsApp'tan gönder${x.p.tel ? '' : ' — telefon yok, kişiyi siz seçersiniz'}">WhatsApp</button>${x.p.modul === 'acl' ? '' : `<button class="tk-wa en" onclick="tkWa(${TK_LISTE.indexOf(x)}, 'en', this)" title="İngilizce anket">EN</button>`}`
         : '<span class="tk-alt">anket yok</span>'}</td></tr>`).join('')
     : `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">✓</div>
         <div>${takipPencere ? takipPencere + ' gün içinde' : 'Planlı'} takip yok.</div></div></td></tr>`) + '</tbody>';
-  document.getElementById('tkNot').textContent = liste.some(x => x.p.modul === 'acl')
-    ? 'ACL takip anketi henüz kurulmadı; ACL satırları yalnız zamanı gösterir.' : '';
+  document.getElementById('tkNot').textContent = '';
 
   document.getElementById('takipEksik').innerHTML = `<thead><tr>
       <th>Hasta</th><th>Branş · tanı</th><th>Primer takip</th><th>Telefon</th></tr></thead><tbody>` +

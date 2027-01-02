@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="app-surum" content="2026-12-30b">
+<meta name="app-surum" content="2027-01-02a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Hekim Girişi</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -912,7 +912,7 @@ const BR = {
     ad:'ACL', form:ACL_FORM, col:ACL_COL, hasta:ACL_HASTA, hcol:ACL_HCOL,
     act:{ cases:'aclCases', case:'aclCase', doc:'aclDoc', edit:'aclEdit' },
     anket: BASE + 'form-acl.html', vakaOn:'ACL',
-    donemler:[['preop','Ameliyat öncesi']],
+    donemler:[['preop','Ameliyat öncesi'],['6m','6. ay'],['1y','1. yıl'],['2y','2. yıl']],
     ozet:[['Ad / hasta no',['Ad Soyad','Hasta ID']],['Yaş / cinsiyet',['Yaş','Cinsiyet']],
           ['Taraf',['Taraf']],['Yaralanma',['Yaralanma Tarihi','Geçen Gün']],
           ['Mekanizma',['Mekanizma']],['Spor / zemin',['Spor','Zemin']],
@@ -1013,10 +1013,24 @@ function anketUrl(d) {
     ? new URLSearchParams({ id: prot, name: ad, side: taraf, src, dx: brk === 'acl' ? aclDx(d) : (d['Tanı'] || '') })
     : new URLSearchParams({ id: prot, name: ad, leg: taraf.toLocaleLowerCase('tr'),
                             fu: qrDonem, procedure: d['Tanı'] || '' });
+  // ACL takibi kendi formunda (form-acl.html?fu=…), omuz takibi omuz setinde
+  if (brk === 'acl' && qrDonem !== 'preop') { p.delete('procedure'); p.delete('leg'); p.set('side', taraf); }
+  const amel = qrDonem === 'preop' ? '' : gunIso(A.surgDate || d['Ameliyat Tarihi']);
+  if (amel) p.set('surgery', amel);
   if (qrLang === 'en') p.set('lang', 'en');
   const t4 = telNormal(A.phone || d['Telefon'] || '').slice(-4);   // anket "numaranız bu mu?" diye sorar
   if (t4) p.set('t4', t4);
-  return (qrDonem === 'preop' ? B().anket : BASE + 'form.html') + '?' + p.toString();
+  return (qrDonem === 'preop' || brk === 'acl' ? B().anket : BASE + 'form.html') + '?' + p.toString();
+}
+// Sunucudan gelen tarih: "2026-12-12", "12.12.2026" ya da UTC ISO ("2026-12-11T21:00:00.000Z") → yerel yyyy-MM-dd
+function gunIso(v) {
+  const s = String(v || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  const d = new Date(s);
+  if (!s || isNaN(d)) return '';
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
 }
 // ACL revizyonu: anket önceki ameliyat sorularını eklesin. Hasta anketi primer olarak
 // zaten doldurduysa yalnız revizyon soruları sorulur (diğer yanıtları ezilmesin).
@@ -1038,7 +1052,7 @@ function qrKutu(d) {
     <div class="qr-h">Hastaya okutun</div>
     <div class="qr-t">${esc(d['Ad Soyad'] || 'Hasta')} · ${esc(d['Hasta ID'] || '')}</div>
     ${secim}
-    <div class="qr-don">${[['tr','Türkçe'],['en','English']].map(([k, ad]) =>
+    <div class="qr-don"${brk === 'acl' ? ' hidden' : ''}>${[['tr','Türkçe'],['en','English']].map(([k, ad]) =>
       `<button class="qr-d${k === qrLang ? ' on' : ''}" onclick="qrDil('${k}')">${ad}</button>`).join('')}</div>
     <canvas id="qrC"></canvas>
     <div class="qr-c">Kamerayla okutsun — yanıtlar bu hastaya bağlanır.</div>
@@ -1059,7 +1073,8 @@ function qrKutu(d) {
 const KISA = BASE + 'q/';
 const DONEM_ADI = { preop:['ameliyat öncesi değerlendirme','pre-operative assessment'],
                     '6w':['6. hafta kontrolü','6-week follow-up'],
-                    '6m':['6. ay kontrolü','6-month follow-up'] };
+                    '6m':['6. ay kontrolü','6-month follow-up'],
+                    '1y':['1. yıl kontrolü','1-year follow-up'], '2y':['2. yıl kontrolü','2-year follow-up'] };
 
 /* Masaüstünde wa.me tarayıcıda WhatsApp Web sayfasını açıyor; bunun yerine
    whatsapp:// ile masaüstü uygulamasını aç. Uygulama yoksa (sayfa odakta
@@ -1106,6 +1121,7 @@ async function waGonder(btn) {
   try {
     const j = await api({ action: 'newlink', module: brk,
       name: d['Ad Soyad'] || '', pid: d['Hasta ID'] || '', leg: d['Taraf'] || '',
+      surgery: qrDonem === 'preop' ? '' : gunIso(A.surgDate || d['Ameliyat Tarihi']),
       fu: qrDonem, procedure: brk === 'acl' ? aclDx(d) : (d['Tanı'] || ''), lang: qrLang,
       tel4: telNormal(A.phone || d['Telefon'] || '').slice(-4) });
     if (j && j.code) url = KISA + '?k=' + j.code;
@@ -1178,9 +1194,9 @@ function renderTakip() {
         <br>Primer: <b>${esc(x.sorumlu) || 'Atanmamış'}</b>${x.cerrah ? ' · ' + esc(x.cerrah) : ''}</div>
       ${x.fu ? `<div class="tk-act">
           <button class="tk-wa" onclick="tkGonder(${i}, 'tr', this)">${x.tel ? 'WhatsApp ile gönder' : 'WhatsApp · numara yok'}</button>
-          <button class="tk-en" onclick="tkGonder(${i}, 'en', this)">EN</button></div>
+          ${x.modul === 'acl' ? '' : `<button class="tk-en" onclick="tkGonder(${i}, 'en', this)">EN</button>`}</div>
         ${x.link ? `<div class="tk-l${x.link.acildi ? ' ok' : ''}">Link ${trTarih(x.link.tarih)} gönderildi · ${x.link.acildi ? 'hasta açtı ✓' : 'henüz açılmadı'}</div>` : ''}`
-        : '<div class="tk-l">ACL takip anketi henüz kurulmadı — yalnız zamanı gösterilir.</div>'}
+        : ''}
     </div>`;
   let h = TK_L.length ? TK_L.map(kart).join('')
     : `<div class="empty"><div class="big">✓</div>${tkPencere ? tkPencere + ' gün içinde' : 'Planlı'} takip yok.</div>`;
@@ -1194,29 +1210,30 @@ function renderTakip() {
 async function tkGonder(i, lang, btn) {
   const x = TK_L[i];
   if (!x || !x.fu) return;
-  const en = lang === 'en', kalca = x.modul === 'kalca';
+  const en = lang === 'en' && x.modul !== 'acl', kalca = x.modul === 'kalca', acl = x.modul === 'acl';
   const eski = btn.textContent; btn.textContent = 'Link üretiliyor…'; btn.disabled = true;
   const tel = telNormal(x.tel);
-  const leg = kalca ? (/sol/i.test(x.taraf) ? 'Sol kalça' : 'Sağ kalça') : String(x.taraf || '').toLocaleLowerCase('tr');
+  const leg = kalca ? (/sol/i.test(x.taraf) ? 'Sol kalça' : 'Sağ kalça') : acl ? String(x.taraf || '') : String(x.taraf || '').toLocaleLowerCase('tr');
   const procedure = kalca ? 'Kalça Artroskopisi' : (x.tani || '');
   let url = '';
   try {
-    const j = await api({ action: 'newlink', module: kalca ? 'hip' : 'omuz', name: x.ad, pid: x.id, surgery: x.amel,
+    const j = await api({ action: 'newlink', module: kalca ? 'hip' : acl ? 'acl' : 'omuz', name: x.ad, pid: x.id, surgery: x.amel,
       leg, fu: x.fu, procedure, lang: en ? 'en' : '', tel4: tel.slice(-4) }, 3);
     if (j && j.code) url = KISA + '?k=' + j.code;
   } catch (e) { /* kısaltma olmazsa tam link */ }
   if (!url) {
-    const p = new URLSearchParams({ name: x.ad, id: x.id, surgery: x.amel, leg, fu: x.fu });
-    if (!kalca) p.set('procedure', procedure);
+    const p = new URLSearchParams({ name: x.ad, id: x.id, surgery: x.amel, fu: x.fu });
+    if (acl) p.set('side', x.taraf || ''); else p.set('leg', leg);
+    if (!kalca && !acl) p.set('procedure', procedure);
     if (en) p.set('lang', 'en');
     if (tel) p.set('t4', tel.slice(-4));
-    url = BASE + (kalca ? 'form-hip.html?' : 'form.html?') + p.toString();
+    url = BASE + (kalca ? 'form-hip.html?' : acl ? 'form-acl.html?' : 'form.html?') + p.toString();
   }
   btn.textContent = eski; btn.disabled = false;
   const ad = (x.ad || '').trim();
   const msg = en
     ? `Hello ${ad},\n\nIt is time for your ${TK_EN[x.donem] || ''} follow-up after your ${kalca ? 'hip' : 'shoulder'} treatment. Please fill in this short questionnaire (a few minutes):\n\n${url}\n\nThank you.`
-    : `Merhaba ${ad},\n\n${kalca ? 'Kalça' : 'Omuz'} tedaviniz sonrası ${tkDonemAd(x.donem)} kontrol anketinizin zamanı geldi. Birkaç dakikanızı alacak kısa anketi doldurur musunuz?\n\n${url}\n\nTeşekkürler.`;
+    : `Merhaba ${ad},\n\n${kalca ? 'Kalça' : acl ? 'Ön çapraz bağ' : 'Omuz'} tedaviniz sonrası ${tkDonemAd(x.donem)} kontrol anketinizin zamanı geldi. Birkaç dakikanızı alacak kısa anketi doldurur musunuz?\n\n${url}\n\nTeşekkürler.`;
   x.link = { tarih: new Date().toISOString().slice(0, 10), acildi: 0 };
   waAc(tel, msg);
   setTimeout(renderTakip, 800);

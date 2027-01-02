@@ -54,13 +54,16 @@ function go(d) {
   // Omuz takibi ilk değerlendirmeyle aynı modülde ama ayrı formda:
   // pre-op form-rc.html, sonraki dönemler omuz setinde (form.html).
   const rcTakip = d.module === 'rc' && d.fu && d.fu !== 'preop';
+  const aclTakip = d.module === 'acl' && ['6m', '1y', '2y'].indexOf(d.fu) > -1;
   const page = d.module === 'hip'  ? '../form-hip.html'
              : d.module === 'uyku' ? '../form-uyku.html'
              : d.module === 'acl'  ? '../form-acl.html'
              : (d.module === 'rc' && !rcTakip) ? '../form-rc.html'
              : '../form.html';
   const p = new URLSearchParams({ name: d.name || '', id: d.id || '' });
-  if (d.module === 'uyku' || (d.module === 'acl') || (d.module === 'rc' && !rcTakip)) {
+  if (aclTakip) {
+    p.set('fu', d.fu); p.set('side', d.leg || ''); p.set('surgery', d.surgery || '');
+  } else if (d.module === 'uyku' || (d.module === 'acl') || (d.module === 'rc' && !rcTakip)) {
     if (d.procedure) p.set('dx', d.procedure);
     if (d.leg) p.set('side', d.leg);
     if (qs.get('src')) p.set('src', qs.get('src'));   // hangi oda/hekim yönlendirdi
